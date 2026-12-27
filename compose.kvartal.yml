@@ -1,0 +1,12 @@
+# Watches Kvartal (https://github.com/Sp1ker2/kvartal) running on the same machine:
+# docker compose -f compose.yml -f compose.kvartal.yml up -d && ./scripts/watch-kvartal.sh
+services:
+  core:
+    environment:
+      ALLOWED_HOSTS: demo-target:8081,kvartal:80 # an exception from the SSRF guard
+    networks: [default, kvartal]
+
+networks:
+  kvartal:
+    name: kvartal-watch
+    external: true

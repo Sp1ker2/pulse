@@ -74,6 +74,17 @@ cd e2e && npm ci && npm test          # нужна запущенная сист
 docker compose -f compose.yml -f compose.tracing.yml up -d   # Jaeger: http://localhost:16686
 ```
 
+## Следить за «Кварталом»
+
+[Квартал](https://github.com/Sp1ker2/kvartal) — мой второй проект, доставка по живому городу. Если он запущен на той же машине:
+
+```sh
+docker compose -f compose.yml -f compose.kvartal.yml up -d --wait
+./scripts/watch-kvartal.sh
+```
+
+Отключите оплату в пульте «Квартала», и Pulse сам откроет инцидент, а потом закроет.
+
 ## Выложить на сервер
 
 ```sh
