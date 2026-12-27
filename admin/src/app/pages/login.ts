@@ -25,7 +25,7 @@ import { Session } from '../core/session';
   `,
   styles: `
     :host { display: grid; place-items: center; min-height: 100dvh; padding: 16px; background: var(--field); }
-    main { display: grid; gap: 16px; width: min(420px, 100%); padding: 36px; border-radius: 18px; background: #fff; }
+    main { display: grid; gap: 16px; width: min(420px, 100%); padding: 36px; border-radius: 18px; background: var(--paper); }
     a { font: 700 24px var(--display); text-decoration: none; }
     form { display: grid; gap: 14px; margin-top: 8px; padding-top: 22px; border-top: 1px solid var(--line); }
   `,

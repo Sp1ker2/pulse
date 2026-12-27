@@ -6,6 +6,7 @@ import { Api } from './core/api';
 import { Live } from './core/live';
 import { ROLES } from './core/models';
 import { Session } from './core/session';
+import { Theme } from './core/theme';
 
 @Component({
   selector: 'app-shell',
@@ -25,6 +26,7 @@ import { Session } from './core/session';
         <span>{{ live.connected() ? 'Живые данные' : 'Переподключаемся…' }}</span>
         <strong>{{ session.user()?.email }}</strong>
         <span>{{ role() }}</span>
+        <button class="btn" (click)="theme.toggle()">{{ theme.dark() ? 'Светлая тема' : 'Тёмная тема' }}</button>
         <button class="btn" (click)="logout()">Выйти</button>
       </div>
     </aside>
@@ -37,11 +39,11 @@ import { Session } from './core/session';
     .logo { font: 700 28px var(--display); text-decoration: none; padding-left: 12px; }
     nav { display: grid; gap: 4px; }
     nav a { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 9px; text-decoration: none; font-weight: 500; }
-    nav a:hover { background: #ffffff59; }
-    nav .on, nav .on:hover { background: var(--ink); color: #fff; }
+    nav a:hover { background: light-dark(#ffffff59, #ffffff26); }
+    nav .on, nav .on:hover { background: var(--ink); color: var(--on-ink); }
     nav b { min-width: 26px; padding: 1px 8px; border-radius: 13px; background: #fff; color: #c21409; text-align: center; }
     .who { margin-top: auto; display: grid; gap: 2px; padding-left: 12px; font-size: 14px; overflow-wrap: anywhere; }
-    .who .btn { margin-top: 12px; color: var(--ink); }
+    .who .btn { margin-top: 8px; color: var(--ink); }
     main { padding: 34px clamp(16px, 3.5vw, 52px) 60px; }
     @media (max-width: 820px) {
       :host { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
@@ -55,6 +57,7 @@ import { Session } from './core/session';
 export class Shell {
   protected session = inject(Session);
   protected live = inject(Live);
+  protected theme = inject(Theme);
   private api = inject(Api);
   private router = inject(Router);
   protected active = signal(0);
