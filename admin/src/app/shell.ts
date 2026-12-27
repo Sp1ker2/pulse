@@ -1,0 +1,75 @@
+import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { merge, switchMap } from 'rxjs';
+import { Api } from './core/api';
+import { Live } from './core/live';
+import { ROLES } from './core/models';
+import { Session } from './core/session';
+
+@Component({
+  selector: 'app-shell',
+  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  template: `
+    <aside [class.alarm]="active() > 0">
+      <a class="logo" href="/">Pulse</a>
+      <nav>
+        <a routerLink="/monitors" routerLinkActive="on">Мониторы</a>
+        <a routerLink="/incidents" routerLinkActive="on">Инциденты @if (active()) { <b>{{ active() }}</b> }</a>
+        @if (session.isAdmin()) {
+          <a routerLink="/users" routerLinkActive="on">Пользователи</a>
+          <a routerLink="/audit" routerLinkActive="on">Журнал</a>
+        }
+      </nav>
+      <div class="who">
+        <span>{{ live.connected() ? 'Живые данные' : 'Переподключаемся…' }}</span>
+        <strong>{{ session.user()?.email }}</strong>
+        <span>{{ role() }}</span>
+        <button class="btn" (click)="logout()">Выйти</button>
+      </div>
+    </aside>
+    <main><router-outlet /></main>
+  `,
+  styles: `
+    :host { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100dvh; }
+    aside { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 28px; padding: 26px 20px; background: var(--field); transition: background .5s, color .5s; }
+    .alarm { background: var(--red); color: #fff; }
+    .logo { font: 700 28px var(--display); text-decoration: none; padding-left: 12px; }
+    nav { display: grid; gap: 4px; }
+    nav a { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 9px; text-decoration: none; font-weight: 500; }
+    nav a:hover { background: #ffffff59; }
+    nav .on, nav .on:hover { background: var(--ink); color: #fff; }
+    nav b { min-width: 26px; padding: 1px 8px; border-radius: 13px; background: #fff; color: #c21409; text-align: center; }
+    .who { margin-top: auto; display: grid; gap: 2px; padding-left: 12px; font-size: 14px; overflow-wrap: anywhere; }
+    .who .btn { margin-top: 12px; color: var(--ink); }
+    main { padding: 34px clamp(16px, 3.5vw, 52px) 60px; }
+    @media (max-width: 820px) {
+      :host { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+      aside { position: static; height: auto; gap: 14px; padding: 16px; }
+      nav { display: flex; flex-wrap: wrap; }
+      .who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; }
+      .who .btn { margin: 0; }
+    }
+  `,
+})
+export class Shell {
+  protected session = inject(Session);
+  protected live = inject(Live);
+  private api = inject(Api);
+  private router = inject(Router);
+  protected active = signal(0);
+  protected role = () => { const u = this.session.user(); return u ? ROLES[u.role] : ''; };
+
+  constructor() {
+    merge(this.live.opened$, this.live.incidents$)
+      .pipe(switchMap(() => this.api.incidents('active')), takeUntilDestroyed())
+      .subscribe({ next: (list) => this.active.set(list.length), error: () => {} });
+  }
+
+  protected logout() {
+    this.api.logout().subscribe(() => {
+      this.session.user.set(null);
+      void this.router.navigateByUrl('/login');
+    });
+  }
+}

@@ -1,0 +1,41 @@
+:root {
+  color-scheme: light;
+  --field: #d5dbe0;
+  --ink: #101315;
+  --soft: #4b545b;
+  --line: #b3bcc3;
+  --red: #e8251a;
+  --display: 'Inter Tight Variable', 'Inter Tight', Arial, sans-serif;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-padding-top: 80px; }
+body { margin: 0; background: var(--field); color: var(--ink); font: 16px/1.55 'Inter Variable', Inter, Arial, sans-serif; overflow-x: clip; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.08; letter-spacing: -0.02em; margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(36px, 5vw, 60px); }
+h2 { font-size: clamp(28px, 3.4vw, 42px); }
+h3 { font-size: 20px; letter-spacing: -0.01em; }
+p { margin: 0; max-width: 66ch; }
+a { color: inherit; text-underline-offset: 3px; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.wrap { width: min(1240px, 100% - max(40px, 8vw)); margin-inline: auto; }
+.band { padding-block: clamp(48px, 7vw, 96px); }
+.white { background: #fff; }
+.num { font-variant-numeric: tabular-nums; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 10px;
+  background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; transition: transform .15s, background .2s; }
+.btn:hover:not(:disabled) { transform: translateY(-2px); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.light { background: #fff; color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 0 16px; border: 1.5px solid currentColor; border-radius: 22px; background: none; font-weight: 500; }
+.chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.error { font-weight: 600; }
+.state { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
+.state::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.state.degraded, .state.down { color: #c21409; }
+.state.degraded::before { background: none; border: 3px solid var(--red); }
+.state.down::before { background: var(--red); border-radius: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

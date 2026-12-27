@@ -1,0 +1,81 @@
+name: pulse
+
+services:
+  postgres:
+    image: timescale/timescaledb:2.32.3-pg17
+    environment:
+      POSTGRES_USER: pulse
+      POSTGRES_DB: pulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run scripts/setup.sh first}
+      TIMESCALEDB_TELEMETRY: "off"
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      # Over TCP: during init the server listens on a unix socket only.
+      test: pg_isready -h 127.0.0.1 -U pulse
+      interval: 3s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --save "" --maxmemory 64mb --maxmemory-policy allkeys-lru
+    healthcheck: { test: redis-cli ping, interval: 5s }
+    restart: unless-stopped
+
+  nats:
+    image: nats:2.11-alpine
+    command: -js -sd /data -m 8222
+    volumes: [natsdata:/data]
+    healthcheck: { test: wget -qO- http://127.0.0.1:8222/healthz, interval: 5s }
+    restart: unless-stopped
+
+  demo-target:
+    build: core
+    image: pulse-core
+    command: demotarget
+    restart: unless-stopped
+
+  core:
+    build: core
+    image: pulse-core
+    environment:
+      DATABASE_URL: postgres://pulse:${POSTGRES_PASSWORD}@postgres:5432/pulse
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      OTEL_SERVICE_NAME: core
+    depends_on:
+      postgres: { condition: service_healthy }
+      nats: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      demo-target: { condition: service_started }
+    healthcheck: { test: wget -qO- http://127.0.0.1:8000/readyz, interval: 3s, retries: 20, start_period: 60s }
+    stop_grace_period: 20s
+    restart: unless-stopped
+
+  analytics:
+    build: analytics
+    environment:
+      DATABASE_URL: postgres://pulse:${POSTGRES_PASSWORD}@postgres:5432/pulse
+      NATS_URL: nats://nats:4222
+      OTEL_SERVICE_NAME: analytics
+    depends_on:
+      core: { condition: service_healthy } # the core owns migrations
+    healthcheck:
+      test: python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/readyz')"
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  web:
+    build: { context: ., dockerfile: deploy/web.Dockerfile }
+    ports: ["${HTTP_PORT:-8090}:80"]
+    depends_on:
+      core: { condition: service_healthy }
+      analytics: { condition: service_healthy }
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  natsdata:

@@ -1,0 +1,112 @@
+// Package hub fans live events out to browsers over WebSocket.
+package hub
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/coder/websocket"
+)
+
+const queueSize = 128
+
+type client struct {
+	queue chan []byte
+	all   bool // signed-in users also get events of private monitors
+}
+
+type Hub struct {
+	mu      sync.Mutex
+	clients map[*client]struct{}
+	done    chan struct{}
+}
+
+func New() *Hub { return &Hub{clients: map[*client]struct{}{}, done: make(chan struct{})} }
+
+// Shutdown closes all connections: http.Server.Shutdown ignores hijacked ones.
+func (h *Hub) Shutdown() { close(h.done) }
+
+// Broadcast wraps data as {"type": kind, "data": ...} and never blocks: a
+// client that cannot keep up is disconnected and reconnects with fresh state.
+func (h *Hub) Broadcast(kind string, data []byte) {
+	var meta struct {
+		Public bool `json:"public"`
+	}
+	if json.Unmarshal(data, &meta) != nil {
+		return
+	}
+	msg, err := json.Marshal(struct {
+		Type string          `json:"type"`
+		Data json.RawMessage `json:"data"`
+	}{kind, data})
+	if err != nil {
+		return
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for c := range h.clients {
+		if !meta.Public && !c.all {
+			continue
+		}
+		select {
+		case c.queue <- msg:
+		default:
+			delete(h.clients, c)
+			close(c.queue)
+		}
+	}
+}
+
+func (h *Hub) remove(c *client) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if _, ok := h.clients[c]; ok {
+		delete(h.clients, c)
+		close(c.queue)
+	}
+}
+
+func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, all bool) {
+	conn, err := websocket.Accept(w, r, nil) // rejects foreign origins by default
+	if err != nil {
+		return
+	}
+	defer conn.CloseNow()
+	c := &client{queue: make(chan []byte, queueSize), all: all}
+	h.mu.Lock()
+	h.clients[c] = struct{}{}
+	h.mu.Unlock()
+	defer h.remove(c)
+
+	ctx := conn.CloseRead(context.WithoutCancel(r.Context()))
+	ping := time.NewTicker(25 * time.Second)
+	defer ping.Stop()
+	for {
+		var err error
+		select {
+		case <-ctx.Done():
+			return
+		case <-h.done:
+			_ = conn.Close(websocket.StatusGoingAway, "shutting down")
+			return
+		case msg, ok := <-c.queue:
+			if !ok {
+				_ = conn.Close(websocket.StatusPolicyViolation, "too slow")
+				return
+			}
+			writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			err = conn.Write(writeCtx, websocket.MessageText, msg)
+			cancel()
+		case <-ping.C:
+			pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
+			err = conn.Ping(pingCtx)
+			cancel()
+		}
+		if err != nil {
+			return
+		}
+	}
+}

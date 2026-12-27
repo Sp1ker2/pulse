@@ -1,0 +1,91 @@
+<script setup lang="ts">
+import { onUnmounted, ref, watch } from 'vue'
+import { api } from './lib/api'
+import { incidentText } from './lib/format'
+import { useLive } from './lib/live'
+
+const live = useLive()
+live.start()
+
+const loginError = ref('')
+async function openAdmin() {
+  loginError.value = ''
+  try {
+    await api.demoLogin()
+    location.href = '/admin/'
+  } catch (e) {
+    loginError.value = (e as Error).message
+  }
+}
+
+let timer = 0
+watch(() => live.toast, (t) => {
+  clearTimeout(timer)
+  if (t) timer = window.setTimeout(() => (live.toast = null), 7000)
+})
+onUnmounted(() => clearTimeout(timer))
+</script>
+
+<template>
+  <header class="top" :class="{ alarm: live.alarm }">
+    <div class="wrap row">
+      <RouterLink to="/" class="logo" aria-label="Pulse, на главную">
+        <svg viewBox="0 0 34 20" width="38" aria-hidden="true"><path d="M1 11h7l4-9 6 16 4-7h11" /></svg>Pulse
+      </RouterLink>
+      <nav>
+        <RouterLink to="/#services">Сервисы</RouterLink>
+        <RouterLink to="/#inside">Как устроено</RouterLink>
+        <RouterLink to="/status">Статус</RouterLink>
+      </nav>
+      <button class="btn" @click="openAdmin">Открыть админку</button>
+    </div>
+    <p v-if="loginError" class="wrap error" role="alert">{{ loginError }}</p>
+    <p v-if="live.failed" class="wrap error" role="alert">Нет связи с сервером. Данные обновятся, когда она вернётся.</p>
+  </header>
+
+  <main><RouterView /></main>
+
+  <footer>
+    <div class="wrap row">
+      <span>Pulse. Учебный проект: Go, Python, Vue, Angular</span>
+      <span class="num">{{ live.connected ? 'Данные приходят в реальном времени' : 'Переподключаемся…' }}</span>
+    </div>
+  </footer>
+
+  <Transition name="toast">
+    <div v-if="live.toast" class="toast" :class="{ ok: live.toast.status === 'resolved' }" role="status">
+      <div>
+        <strong>{{ live.toast.status === 'resolved' ? 'Инцидент закрыт' : 'Новый инцидент' }}</strong>
+        <span>{{ live.toast.monitorName }} {{ live.toast.status === 'resolved' ? 'снова в норме' : incidentText(live.toast) }}</span>
+      </div>
+      <button aria-label="Закрыть уведомление" @click="live.toast = null">×</button>
+    </div>
+  </Transition>
+</template>
+
+<style scoped>
+.top { position: sticky; top: 0; z-index: 10; background: var(--field); transition: background .6s, color .6s; }
+.top.alarm { background: var(--red); color: #fff; }
+.row { display: flex; align-items: center; gap: 28px; min-height: 72px; }
+.logo { display: flex; align-items: center; gap: 10px; font: 700 24px var(--display); letter-spacing: -.02em; text-decoration: none; margin-right: auto; }
+.logo path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; animation: beat 3s linear infinite; }
+@keyframes beat { 0% { stroke-dashoffset: 60 } 35%, 85% { stroke-dashoffset: 0 } 100% { stroke-dashoffset: -60 } }
+nav { display: flex; gap: 24px; }
+nav a { text-decoration: none; font-weight: 500; padding: 10px 0; }
+nav a:hover { text-decoration: underline; }
+.error { padding-bottom: 12px; }
+footer { background: var(--ink); color: #c8d0d6; border-top: 1px solid #2b3238; font-size: 15px; }
+footer .row { justify-content: space-between; flex-wrap: wrap; gap: 4px 24px; padding-block: 22px; }
+.toast { position: fixed; right: 20px; bottom: 20px; z-index: 20; display: flex; align-items: start; gap: 12px; width: min(400px, 100% - 40px); padding: 16px 8px 16px 20px;
+  background: var(--ink); color: #fff; border-radius: 14px; border: 2px solid var(--red); box-shadow: 0 18px 40px #0005; }
+.toast.ok { border-color: #fff; }
+.toast div { flex: 1; display: grid; }
+.toast button { width: 44px; height: 44px; margin-top: -8px; border: 0; background: none; font-size: 24px; }
+.toast-enter-active, .toast-leave-active { transition: transform .35s cubic-bezier(.2, 1.2, .4, 1), opacity .25s; }
+.toast-enter-from, .toast-leave-to { transform: translateY(40px); opacity: 0; }
+@media (max-width: 760px) {
+  .row { gap: 14px; }
+  nav { display: none; }
+  .top .btn { padding: 0 16px; min-height: 44px; }
+}
+</style>

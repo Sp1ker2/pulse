@@ -1,0 +1,17 @@
+# Public server with automatic TLS certificates:
+#   DOMAIN=pulse.example.com docker compose -f compose.yml -f compose.https.yml up -d --build
+services:
+  web:
+    ports: !reset []
+    volumes: ["./deploy/real-ip.conf:/etc/nginx/conf.d/real-ip.conf:ro"]
+  core:
+    environment: { COOKIE_SECURE: "true" }
+  caddy:
+    image: caddy:2-alpine
+    command: caddy reverse-proxy --from ${DOMAIN:?set DOMAIN} --to web:80
+    ports: ["80:80", "443:443"]
+    volumes: [caddy:/data]
+    depends_on: [web]
+    restart: unless-stopped
+volumes:
+  caddy:
