@@ -67,3 +67,21 @@ test('pages fit a phone', async ({ page }) => {
     expect(extra, path).toBeLessThanOrEqual(0)
   }
 })
+
+test('theme choice is kept and shared with the admin', async ({ page }) => {
+  const errors = failOnConsoleErrors(page)
+  const background = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.goto('/')
+  const light = await background()
+  await page.getByRole('button', { name: 'Включить тёмную тему' }).click()
+  const dark = await background()
+  expect(dark).not.toBe(light)
+  await page.reload()
+  expect(await background()).toBe(dark)
+  await page.getByRole('button', { name: 'Открыть админку' }).click()
+  await page.getByRole('button', { name: 'Светлая тема' }).click()
+  await page.goto('/')
+  expect(await background()).toBe(light)
+  expect(errors).toEqual([])
+})
