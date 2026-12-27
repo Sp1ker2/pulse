@@ -97,14 +97,14 @@ function move(e: PointerEvent) {
 .chart { position: relative; touch-action: pan-y; }
 svg { display: block; position: absolute; inset: 0; }
 text { font-size: 13px; fill: var(--soft); font-variant-numeric: tabular-nums; }
-.grid { stroke: #dfe4e8; }
+.grid { stroke: var(--grid); }
 .p50 { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
 .p95 { fill: none; stroke: #8b969e; stroke-width: 1.5; }
 .span { fill: #e8251a26; }
 .fail { fill: var(--red); }
 .cursor { stroke: var(--ink); stroke-dasharray: 3 3; }
 .empty { display: grid; place-items: center; height: 100%; max-width: none; color: var(--soft); }
-.tip { position: absolute; top: 0; transform: translateX(-50%); display: grid; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 14px; white-space: nowrap; pointer-events: none; }
+.tip { position: absolute; top: 0; transform: translateX(-50%); display: grid; padding: 10px 14px; border-radius: 10px; background: var(--ink); color: var(--on-ink); font-size: 14px; white-space: nowrap; pointer-events: none; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 22px; max-width: none; margin-top: 10px; font-size: 14px; color: var(--soft); }
 .key span::before { content: ''; display: inline-block; width: 18px; height: 3px; margin-right: 8px; vertical-align: 4px; background: var(--ink); }
 .key .k95::before { height: 1.5px; background: #8b969e; }

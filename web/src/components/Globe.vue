@@ -11,6 +11,7 @@ import world from 'world-atlas/land-110m.json'
 import type { Check } from '../lib/api'
 import { REGIONS, ms } from '../lib/format'
 import { useLive } from '../lib/live'
+import { dark } from '../lib/theme'
 
 const props = defineProps<{ monitorId: number | null }>()
 const live = useLive()
@@ -19,7 +20,8 @@ const canvas = ref<HTMLCanvasElement>()
 const HOME: [number, number] = [4.9, 52.37] // Amsterdam
 const land = feature(world as unknown as Topology, (world as unknown as Topology).objects.land as GeometryCollection)
 const graticule = geoGraticule10()
-const INK = '#101315'
+const DAY = { ink: '#101315', onInk: '#fff', land: '#2a3137', grid: '#10131514', arc: '#7d8991', sea: ['#ffffff', '#f1f4f6', '#a9b4bc'] }
+const NIGHT = { ink: '#eef2f5', onInk: '#101315', land: '#b9c4cc', grid: '#ffffff12', arc: '#7d8991', sea: ['#46525b', '#2b343a', '#0f1316'] }
 const RED = '#e8251a'
 
 interface Flight { region: string; ok: boolean; slow: boolean; start: number; time: number }
@@ -55,6 +57,7 @@ onMounted(() => {
     const dt = Math.min(now - previous, 50)
     previous = now
     if (!still && !drag) lon += dt * 0.004
+    const look = dark.value ? NIGHT : DAY
     const r = size * 0.42
     const c = size / 2
     projection.scale(r).translate([c, c]).rotate([lon, lat])
@@ -65,19 +68,19 @@ onMounted(() => {
     ctx.ellipse(c, c + r * 1.06, r * 0.7, r * 0.055, 0, 0, 7)
     ctx.fill()
     const sea = ctx.createLinearGradient(c - r, c - r, c + r, c + r)
-    sea.addColorStop(0, '#ffffff')
-    sea.addColorStop(0.55, '#f1f4f6')
-    sea.addColorStop(1, '#a9b4bc')
+    sea.addColorStop(0, look.sea[0]!)
+    sea.addColorStop(0.55, look.sea[1]!)
+    sea.addColorStop(1, look.sea[2]!)
     ctx.fillStyle = sea
     ctx.beginPath()
     ctx.arc(c, c, r, 0, 7)
     ctx.fill()
-    ctx.strokeStyle = '#10131514'
+    ctx.strokeStyle = look.grid
     ctx.lineWidth = 1
     ctx.beginPath()
     path(graticule)
     ctx.stroke()
-    ctx.fillStyle = '#2a3137'
+    ctx.fillStyle = look.land
     ctx.beginPath()
     path(land)
     ctx.fill()
@@ -86,7 +89,7 @@ onMounted(() => {
       const bad = last[region] && !last[region].ok
       const line = geoInterpolate(HOME, at)
       const height = Math.min(0.32, geoDistance(HOME, at) * 0.16)
-      ctx.strokeStyle = bad ? RED : '#7d8991'
+      ctx.strokeStyle = bad ? RED : look.arc
       ctx.lineWidth = bad ? 2.5 : 1.5
       ctx.beginPath()
       let pen = false
@@ -113,7 +116,7 @@ onMounted(() => {
         const age = f.ok ? (now - f.start - f.time * 2) / 500 : (now - f.start - f.time) / 500
         if (spot && age < 1) {
           ctx.globalAlpha = 1 - age
-          ctx.strokeStyle = f.ok ? INK : RED
+          ctx.strokeStyle = f.ok ? look.ink : RED
           ctx.lineWidth = 3
           ctx.beginPath()
           ctx.arc(spot[0], spot[1], 5 + age * 22, 0, 7)
@@ -127,7 +130,7 @@ onMounted(() => {
         const p = lifted(line(tk), Math.sin(tk * Math.PI) * height)
         if (!p) continue
         ctx.globalAlpha = 1 - tail / 6
-        ctx.fillStyle = f.ok && !f.slow ? INK : RED
+        ctx.fillStyle = f.ok && !f.slow ? look.ink : RED
         ctx.beginPath()
         ctx.arc(p[0], p[1], 5.5 - tail * 0.7, 0, 7)
         ctx.fill()
@@ -145,7 +148,7 @@ onMounted(() => {
       const check = last[region]
       const bad = check && !check.ok
       ctx.fillStyle = '#fff'
-      ctx.strokeStyle = bad ? RED : INK
+      ctx.strokeStyle = bad ? RED : look.ink
       ctx.lineWidth = 3
       ctx.beginPath()
       ctx.arc(p[0], p[1], 5, 0, 7)
@@ -159,11 +162,11 @@ onMounted(() => {
       const y = [p[1] + 12, p[1] - 12 - h].find(free)
       if (y === undefined) continue // no room: the point itself is still drawn
       placed.push([x, y, w])
-      ctx.fillStyle = bad ? RED : INK
+      ctx.fillStyle = bad ? RED : look.ink
       ctx.beginPath()
       ctx.roundRect(x, y, w, h, 7)
       ctx.fill()
-      ctx.fillStyle = '#fff'
+      ctx.fillStyle = bad ? '#fff' : look.onInk
       ctx.fillText(text, x + 9, y + h / 2 + 1)
     }
     frame = visible ? requestAnimationFrame(draw) : 0

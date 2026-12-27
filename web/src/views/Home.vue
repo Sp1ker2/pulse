@@ -152,7 +152,7 @@ const chartIncidents = computed(() => live.incidents.filter((i) => i.monitorId =
 .steps .done { opacity: 1; font-weight: 600; }
 .gap { margin-top: 28px; }
 .small { margin-top: 20px; font-size: 14px; color: var(--soft); }
-.black { background: var(--ink); color: #fff; overflow: clip; }
+.black { background: var(--night); color: #fff; overflow: clip; }
 .sub { margin: 14px 0 44px; font-size: 18px; color: #c8d0d6; }
 @media (max-width: 860px) {
   .grid { grid-template-columns: minmax(0, 1fr); }
