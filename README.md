@@ -20,6 +20,10 @@ docker compose up -d --build
 | ![Сбой](docs/img/alarm.png) | ![Фигурки сервисов](docs/img/crew.png) |
 | ![Инциденты](docs/img/incidents.png) | ![Отчёт](docs/img/report.png) |
 
+Есть тёмная тема: она следует настройке системы, а выбор вручную общий для сайта и админки.
+
+![Тёмная тема](docs/img/dark.png)
+
 ## Как устроено
 
 ```mermaid
