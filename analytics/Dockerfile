@@ -1,4 +1,4 @@
-FROM python:3.13-slim
+FROM python:3.15-slim
 COPY --from=ghcr.io/astral-sh/uv:0.9.5 /uv /bin/
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 PATH="/app/.venv/bin:$PATH"
