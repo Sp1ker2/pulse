@@ -22,6 +22,7 @@ import (
 const (
 	DemoEmail   = "demo@pulse.local"
 	maxMonitors = 30
+	maxWebhooks = 10
 	chaosTTL    = 40 * time.Second
 )
 
@@ -287,19 +288,27 @@ func (a *API) updateMonitor(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if !m.Enabled {
-		// Nobody will check it any more, so nothing else would close these.
-		for _, kind := range []string{"down", "latency"} {
-			inc, err := a.DB.ResolveByDetector(r.Context(), id, kind)
-			if err != nil {
-				return err
-			}
-			if inc != nil {
-				a.Notify(*inc)
-			}
+		if err := a.closeIncidents(r, id); err != nil {
+			return err
 		}
 	}
 	a.Reload()
 	return writeJSON(w, 200, m)
+}
+
+// closeIncidents is for a monitor that nobody will check any more: nothing
+// else would close them, and receivers of webhooks would wait for ever.
+func (a *API) closeIncidents(r *http.Request, monitor int64) error {
+	for _, kind := range []string{"down", "latency"} {
+		inc, err := a.DB.ResolveByDetector(r.Context(), monitor, kind)
+		if err != nil {
+			return err
+		}
+		if inc != nil {
+			a.Notify(*inc)
+		}
+	}
+	return nil
 }
 
 func (a *API) deleteMonitor(w http.ResponseWriter, r *http.Request) error {
@@ -313,6 +322,9 @@ func (a *API) deleteMonitor(w http.ResponseWriter, r *http.Request) error {
 	}
 	if m.IsPublic && currentUser(r).Role != auth.Admin {
 		return fail(403, "public_monitor", "Публичные мониторы удаляет только администратор")
+	}
+	if err := a.closeIncidents(r, id); err != nil {
+		return err
 	}
 	if err := a.DB.DeleteMonitor(r.Context(), currentUser(r).Email, id); err != nil {
 		return err

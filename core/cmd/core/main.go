@@ -22,6 +22,7 @@ import (
 	"pulse/core/internal/ratelimit"
 	"pulse/core/internal/store"
 	"pulse/core/internal/telemetry"
+	"pulse/core/internal/webhook"
 )
 
 func main() {
@@ -87,6 +88,7 @@ func run(ctx context.Context) error {
 	checks := checker.New(db, bus, netguard.NewClient(cfg.AllowedHosts), cfg.Workers)
 	var background sync.WaitGroup
 	background.Go(func() { _ = db.AsLeader(ctx, checks.Run) })
+	background.Go(func() { webhook.New(db, netguard.NewClient(cfg.AllowedHosts)).Run(ctx) })
 
 	api := &httpapi.API{
 		DB: db, Redis: redis, Hub: live,

@@ -61,6 +61,8 @@ func newHandler() http.Handler {
 		faults[q.Get("service")] = fault{mode, time.Now().Add(ttl)}
 		mu.Unlock()
 	})
+	// Accepts webhooks, to see them work without a server of one's own.
+	mux.HandleFunc("POST /hook", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	return mux
 }
 

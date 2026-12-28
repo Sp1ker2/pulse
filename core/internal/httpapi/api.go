@@ -177,6 +177,15 @@ func (a *API) Handler() http.Handler {
 	mux.Handle("POST /api/incidents/{id}/ack", a.require(auth.Editor, a.setIncident("acknowledged")))
 	mux.Handle("POST /api/incidents/{id}/resolve", a.require(auth.Editor, a.setIncident("resolved")))
 
+	// Only for administrators: an address of a webhook is often a secret itself.
+	mux.Handle("GET /api/webhooks", a.require(auth.Admin, a.listWebhooks))
+	mux.Handle("POST /api/webhooks", a.require(auth.Admin, a.createWebhook))
+	mux.Handle("PUT /api/webhooks/{id}", a.require(auth.Admin, a.enableWebhook))
+	mux.Handle("DELETE /api/webhooks/{id}", a.require(auth.Admin, a.deleteWebhook))
+	mux.Handle("POST /api/webhooks/{id}/test", a.require(auth.Admin, a.testWebhook))
+	mux.Handle("GET /api/webhooks/{id}/deliveries", a.require(auth.Admin, a.listDeliveries))
+	mux.Handle("POST /api/deliveries/{id}/retry", a.require(auth.Admin, a.retryDelivery))
+
 	mux.Handle("GET /api/audit", a.require(auth.Admin, a.listAudit))
 	mux.Handle("GET /api/users", a.require(auth.Admin, a.listUsers))
 	mux.Handle("POST /api/users", a.require(auth.Admin, a.createUser))

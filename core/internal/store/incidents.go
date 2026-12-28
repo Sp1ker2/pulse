@@ -93,8 +93,11 @@ func (s *Store) OpenIncident(ctx context.Context, a Anomaly) (*Incident, error) 
 			return err
 		}
 		inc, err := incidentTx(ctx, tx, id)
+		if err != nil {
+			return err
+		}
 		out = &inc
-		return err
+		return enqueue(ctx, tx, inc)
 	})
 	return out, err
 }
@@ -134,6 +137,9 @@ func (s *Store) SetIncidentStatus(ctx context.Context, actor string, id int64, s
 			return ErrConflict
 		}
 		if err := addEvent(ctx, tx, id, status, actor); err != nil {
+			return err
+		}
+		if err := enqueue(ctx, tx, out); err != nil {
 			return err
 		}
 		if actor == detector {
