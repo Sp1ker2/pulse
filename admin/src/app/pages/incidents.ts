@@ -31,7 +31,7 @@ export function merged(list: Incident[], incoming: Incident, filter: string): In
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
     <div class="scroll">
-      <table>
+      <table class="cards">
         <thead><tr><th>Статус</th><th>Что случилось</th><th>Начало</th><th>Длительность</th><th></th></tr></thead>
         <tbody>
           @for (i of incidents(); track i.id) {
@@ -42,8 +42,8 @@ export function merged(list: Incident[], incoming: Incident, filter: string): In
                 @if (i.kind === 'down') { не отвечает } @else { отвечает за {{ i.value | number: '1.0-0' }} мс вместо {{ i.baseline | number: '1.0-0' }} }
                 <div class="muted">{{ cities(i) }}</div>
               </td>
-              <td>{{ i.openedAt | date: 'd MMM, HH:mm:ss' }}</td>
-              <td>{{ length(i) }}</td>
+              <td data-label="Начало">{{ i.openedAt | date: 'd MMM, HH:mm:ss' }}</td>
+              <td data-label="Длительность">{{ length(i) }}</td>
               <td class="r actions">
                 @if (session.canEdit() && i.status === 'open') { <button class="btn main" (click)="act(i, 'ack')">Взять в работу</button> }
                 @if (session.canEdit() && i.status !== 'resolved') { <button class="btn" (click)="act(i, 'resolve')">Закрыть</button> }

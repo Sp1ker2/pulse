@@ -11,7 +11,7 @@ import { Session } from '../core/session';
   template: `
     <div class="head"><h1>Пользователи</h1></div>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-    <div class="scroll"><table>
+    <div class="scroll"><table class="cards">
       <thead><tr><th>Почта</th><th>Роль</th><th>Создан</th></tr></thead>
       <tbody>
         @for (u of users(); track u.id) {
@@ -20,7 +20,7 @@ import { Session } from '../core/session';
             <td><select [attr.aria-label]="'Роль ' + u.email" [disabled]="u.id === session.user()?.id" (change)="setRole(u, $any($event.target))">
               @for (r of roles; track r[0]) { <option [value]="r[0]" [selected]="r[0] === u.role">{{ r[1] }}</option> }
             </select></td>
-            <td>{{ u.createdAt | date: 'd MMMM y' }}</td>
+            <td data-label="Создан">{{ u.createdAt | date: 'd MMMM y' }}</td>
           </tr>
         }
       </tbody>

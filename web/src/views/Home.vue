@@ -11,7 +11,9 @@ import { useLive } from '../lib/live'
 const live = useLive()
 const picked = ref<number | null>(null)
 const monitor = computed(() => live.monitors.find((m) => m.id === picked.value) ?? null)
-watch(() => live.monitors, (list) => { if (picked.value === null && list[0]) picked.value = list[0].id }, { immediate: true })
+/** Only these may be broken: the others belong to a real neighbour system. */
+const demos = computed(() => live.monitors.filter((m) => m.demoService))
+watch(demos, (list) => { if (picked.value === null && list[0]) picked.value = list[0].id }, { immediate: true })
 
 const latency = computed(() => median(monitor.value?.latest.filter((c) => c.ok).map((c) => c.latencyMs) ?? []))
 const failing = computed(() => monitor.value?.latest.filter((c) => !c.ok).length ?? 0)
@@ -90,7 +92,7 @@ const chartIncidents = computed(() => live.incidents.filter((i) => i.monitorId =
         <p class="lede">Шесть демо-сервисов проверяются каждые 3 секунды из шести регионов. Выберите один и устройте ему сбой.</p>
 
         <div class="chips" role="group" aria-label="Сервис">
-          <button v-for="m in live.monitors" :key="m.id" class="chip" :aria-pressed="m.id === picked" @click="picked = m.id">{{ m.name }}</button>
+          <button v-for="m in demos" :key="m.id" class="chip" :aria-pressed="m.id === picked" @click="picked = m.id">{{ m.name }}</button>
         </div>
 
         <div class="readout num" data-testid="readout">{{ readout }}</div>
@@ -159,4 +161,22 @@ const chartIncidents = computed(() => live.incidents.filter((i) => i.monitorId =
   .right { margin: 0; }
   .right p { padding: 0; }
 }
+@media (max-height: 520px) and (min-width: 640px) {
+  .grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); padding-block: 4px 20px; min-height: 0; }
+  .left { gap: 10px; }
+  .left h1 { font-size: 28px; }
+  .lede { font-size: 15px; }
+  .readout { font-size: 56px; }
+  .right p { display: none; }
+  .actions .btn { min-height: 44px; }
+}
+@media (max-width: 860px) and (max-height: 700px) {
+  .lede { font-size: 16px; }
+  .left { gap: 12px; }
+  .left h1 { font-size: 30px; }
+  .readout { font-size: 60px; }
+  .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding: 3px 20px; scrollbar-width: none; }
+  .chip { flex: none; }
+}
+@media (max-width: 380px) { .actions .btn { min-width: 0; flex: 1; padding: 0 12px; } }
 </style>

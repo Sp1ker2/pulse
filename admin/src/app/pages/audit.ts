@@ -15,11 +15,11 @@ const ACTIONS: Record<string, string> = {
   template: `
     <div class="head"><h1>Журнал действий</h1></div>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-    <div class="scroll"><table>
+    <div class="scroll"><table class="cards">
       <thead><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Подробности</th></tr></thead>
       <tbody>
         @for (e of entries(); track e.id) {
-          <tr><td>{{ e.at | date: 'd MMM, HH:mm:ss' }}</td><td>{{ actor(e.actor) }}</td><td>{{ action(e) }}</td><td class="muted">{{ details(e) }}</td></tr>
+          <tr><td data-label="Когда">{{ e.at | date: 'd MMM, HH:mm:ss' }}</td><td data-label="Кто">{{ actor(e.actor) }}</td><td>{{ action(e) }}</td><td class="muted">{{ details(e) }}</td></tr>
         }
       </tbody>
     </table></div>

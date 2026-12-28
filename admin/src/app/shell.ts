@@ -6,11 +6,11 @@ import { Api } from './core/api';
 import { Live } from './core/live';
 import { ROLES } from './core/models';
 import { Session } from './core/session';
-import { Theme } from './core/theme';
+import { ThemeSwitch } from './theme-switch';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch],
   template: `
     <aside [class.alarm]="active() > 0">
       <a class="logo" href="/">Pulse</a>
@@ -26,8 +26,7 @@ import { Theme } from './core/theme';
         <span>{{ live.connected() ? 'Живые данные' : 'Переподключаемся…' }}</span>
         <strong>{{ session.user()?.email }}</strong>
         <span>{{ role() }}</span>
-        <button class="btn" (click)="theme.toggle()">{{ theme.dark() ? 'Светлая тема' : 'Тёмная тема' }}</button>
-        <button class="btn" (click)="logout()">Выйти</button>
+        <div class="tools"><button class="btn" (click)="logout()">Выйти</button><app-theme-switch /></div>
       </div>
     </aside>
     <main><router-outlet /></main>
@@ -43,21 +42,23 @@ import { Theme } from './core/theme';
     nav .on, nav .on:hover { background: var(--ink); color: var(--on-ink); }
     nav b { min-width: 26px; padding: 1px 8px; border-radius: 13px; background: #fff; color: #c21409; text-align: center; }
     .who { margin-top: auto; display: grid; gap: 2px; padding-left: 12px; font-size: 14px; overflow-wrap: anywhere; }
-    .who .btn { margin-top: 8px; color: var(--ink); }
+    .who .tools { flex-wrap: nowrap; align-items: center; margin-top: 8px; } .who .btn { color: var(--ink); }
     main { padding: 34px clamp(16px, 3.5vw, 52px) 60px; }
     @media (max-width: 820px) {
       :host { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-      aside { position: static; height: auto; gap: 14px; padding: 16px; }
-      nav { display: flex; flex-wrap: wrap; }
-      .who { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; }
-      .who .btn { margin: 0; }
+      aside { z-index: 5; height: auto; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 8px 16px; }
+      .logo { padding: 0; font-size: 24px; }
+      nav { grid-row: 2; grid-column: 1 / -1; display: flex; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+      nav a { flex: none; gap: 8px; }
+      .who { margin: 0; padding: 0; }
+      .who > span, .who > strong { display: none; }
+      .who .tools { margin: 0; }
     }
   `,
 })
 export class Shell {
   protected session = inject(Session);
   protected live = inject(Live);
-  protected theme = inject(Theme);
   private api = inject(Api);
   private router = inject(Router);
   protected active = signal(0);

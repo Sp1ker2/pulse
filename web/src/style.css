@@ -25,7 +25,7 @@ p { margin: 0; max-width: 66ch; }
 a { color: inherit; text-underline-offset: 3px; }
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
-.wrap { width: min(1240px, 100% - max(40px, 8vw)); margin-inline: auto; }
+.wrap { width: min(max(1240px, 72vw), 100% - max(40px, 8vw)); margin-inline: auto; }
 .band { padding-block: clamp(48px, 7vw, 96px); }
 .white { background: var(--paper); }
 .num { font-variant-numeric: tabular-nums; }
@@ -43,6 +43,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .state.degraded, .state.down { color: var(--bad); }
 .state.degraded::before { background: none; border: 3px solid var(--red); }
 .state.down::before { background: var(--red); border-radius: 2px; }
+/* Sections rise as they come into view, without a line of script. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .band > .wrap > * { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
+}
+@keyframes rise { from { opacity: 0; transform: translateY(48px); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

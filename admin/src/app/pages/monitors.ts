@@ -29,16 +29,16 @@ const SEVERITY: Record<MonitorState, number> = { down: 0, degraded: 1, pending: 
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
     <div class="scroll">
-      <table>
+      <table class="cards">
         <thead><tr><th>Монитор</th><th>Состояние</th><th class="r">Задержка</th><th class="r">За сутки</th><th class="r">Интервал</th><th></th></tr></thead>
         <tbody>
           @for (m of visible(); track m.id) {
             <tr>
               <td><a [routerLink]="[m.id]"><strong>{{ m.name }}</strong></a><div class="muted url">{{ m.url }}</div></td>
               <td><span class="state {{ m.state }}">{{ label(m) }}</span>@if (reason(m); as why) { <div class="muted">{{ why }}</div> }</td>
-              <td class="r">{{ latency(m) === null ? '—' : (latency(m) | number: '1.0-0') + ' мс' }}</td>
-              <td class="r">{{ m.latest.length ? (m.uptime | number: '1.0-2') + '%' : '—' }}</td>
-              <td class="r">{{ m.intervalS }} с</td>
+              <td class="r" data-label="Задержка">{{ latency(m) === null ? '—' : (latency(m) | number: '1.0-0') + ' мс' }}</td>
+              <td class="r" data-label="За сутки">{{ m.latest.length ? (m.uptime | number: '1.0-2') + '%' : '—' }}</td>
+              <td class="r" data-label="Интервал">{{ m.intervalS }} с</td>
               <td class="r">
                 @if (session.isAdmin() || (session.canEdit() && !m.isPublic)) {
                   <button class="btn" (click)="edit(m)">Изменить</button>
@@ -80,7 +80,7 @@ const SEVERITY: Record<MonitorState, number> = { down: 0, degraded: 1, pending: 
     </dialog>
   `,
   styles: `
-    .url { max-width: 380px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .url { max-width: min(380px, 78vw); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .regions { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   `,
 })

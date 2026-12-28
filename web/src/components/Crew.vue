@@ -18,7 +18,7 @@ const CREW = [
 ] as const
 
 const picked = ref<(typeof CREW)[number]>(CREW[2])
-const rate = ref(0)
+const rate = ref<number | null>(null)
 let seen = live.checksSeen
 const timer = setInterval(() => {
   rate.value = (live.checksSeen - seen) / 3
@@ -81,7 +81,7 @@ const mood = computed(() => (live.alarm ? 'alarm' : 'calm'))
     <div class="note">
       <h3>{{ picked.name }}: почему так сделано</h3>
       <p>{{ picked.why }}</p>
-      <p class="num rate">Сейчас по конвейеру идёт {{ rate.toLocaleString('ru', { maximumFractionDigits: 1 }) }} проверок в секунду</p>
+      <p class="num rate"><template v-if="rate === null">Считаем, сколько проверок идёт по конвейеру…</template><template v-else>Сейчас по конвейеру идёт {{ rate.toLocaleString('ru', { maximumFractionDigits: 1 }) }} проверок в секунду</template></p>
     </div>
   </div>
 </template>

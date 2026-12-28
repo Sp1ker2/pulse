@@ -75,8 +75,8 @@ onUnmounted(() => clearTimeout(timer))
 .top.alarm { background: var(--red); color: #fff; }
 .row { display: flex; align-items: center; gap: 28px; min-height: 72px; }
 .logo { display: flex; align-items: center; gap: 10px; font: 700 24px var(--display); letter-spacing: -.02em; text-decoration: none; margin-right: auto; }
-.logo path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; animation: beat 3s linear infinite; }
-@keyframes beat { 0% { stroke-dashoffset: 60 } 35%, 85% { stroke-dashoffset: 0 } 100% { stroke-dashoffset: -60 } }
+.logo path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 60; animation: beat 5s ease-out infinite; }
+@keyframes beat { 0% { stroke-dashoffset: 60 } 30%, 100% { stroke-dashoffset: 0 } }
 nav { display: flex; gap: 24px; }
 nav a { text-decoration: none; font-weight: 500; padding: 10px 0; }
 nav a:hover { text-decoration: underline; }
@@ -93,8 +93,12 @@ footer .row { justify-content: space-between; flex-wrap: wrap; gap: 4px 24px; pa
 .toast-enter-active, .toast-leave-active { transition: transform .35s cubic-bezier(.2, 1.2, .4, 1), opacity .25s; }
 .toast-enter-from, .toast-leave-to { transform: translateY(40px); opacity: 0; }
 @media (max-width: 760px) {
-  .row { gap: 14px; }
-  nav { display: none; }
-  .top .btn { padding: 0 16px; min-height: 44px; }
+  .top .row { flex-wrap: wrap; gap: 0 12px; padding-top: 8px; }
+  nav { order: 1; flex: 1 0 100%; justify-content: space-between; gap: 12px; }
+  .toast { top: 12px; bottom: auto; }
+  .toast-enter-from, .toast-leave-to { transform: translateY(-40px); }
+  .top .btn { padding: 0 14px; min-height: 44px; white-space: nowrap; }
 }
+@media (max-width: 760px), (max-height: 520px) { .top { position: static; } }
+@media (max-height: 520px) { .row { min-height: 52px; } }
 </style>
