@@ -58,7 +58,7 @@ func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(r.Context().Err(), context.Canceled):
 		return // the browser is gone
 	default:
-		slog.Error("request failed", "method", r.Method, "path", r.URL.Path, "err", err)
+		slog.Error("request failed", "method", r.Method, "route", r.Pattern, "err", err)
 		ae = &apiError{500, "internal", "Внутренняя ошибка"}
 	}
 	writeJSON(w, ae.status, map[string]any{"error": ae})
