@@ -18,6 +18,7 @@ import { ThemeSwitch } from './theme-switch';
         <a routerLink="/monitors" routerLinkActive="on">Мониторы</a>
         <a routerLink="/incidents" routerLinkActive="on">Инциденты @if (active()) { <b>{{ active() }}</b> }</a>
         @if (session.isAdmin()) {
+          <a routerLink="/webhooks" routerLinkActive="on">Вебхуки</a>
           <a routerLink="/users" routerLinkActive="on">Пользователи</a>
           <a routerLink="/audit" routerLinkActive="on">Журнал</a>
         }

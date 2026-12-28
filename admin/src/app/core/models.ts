@@ -17,6 +17,8 @@ export interface Incident {
 }
 export interface IncidentEvent { at: string; status: IncidentStatus; actor: string }
 export interface AuditEntry { id: number; at: string; actor: string; action: string; entity: string; entityId: number; details: Record<string, unknown> }
+export interface Webhook { id: number; url: string; enabled: boolean; createdAt: string }
+export interface Delivery { id: number; type: string; status: 'pending' | 'delivered' | 'failed'; attempts: number; nextAt: string; error: string; createdAt: string }
 export interface Report {
   checks: number; uptime: number; p50: number | null; p95: number | null; p99: number | null; errorBudget: number;
   incidents: number; mttrSeconds: number | null; regions: { region: string; p50: number | null; uptime: number }[];
@@ -49,6 +51,14 @@ export function median(values: number[]): number | null {
   const s = [...values].sort((a, b) => a - b);
   const m = s.length >> 1;
   return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+/** Why a request of the core to somebody's address has failed. */
+export function checkFailure(error: string): string {
+  const reasons: Record<string, string> = {
+    timeout: 'Не ответил вовремя', 'dns error': 'Домен не найден', 'connection failed': 'Нет соединения',
+    'address not allowed': 'Внутренние адреса запрещены',
+  };
+  return reasons[error] ?? error.replace('status ', 'Код ответа ');
 }
 /** Text for the user from an HTTP error. */
 export const errorText = (e: unknown) =>

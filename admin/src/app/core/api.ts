@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { AuditEntry, Forecast, Incident, IncidentEvent, Monitor, MonitorInput, Report, Role, User } from './models';
+import { AuditEntry, Delivery, Forecast, Incident, IncidentEvent, Monitor, MonitorInput, Report, Role, User, Webhook } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class Api {
@@ -21,6 +21,14 @@ export class Api {
   incidents = (status: string, before = 0) => this.http.get<Incident[]>('/api/incidents', { params: { status, before } });
   incidentEvents = (id: number) => this.http.get<IncidentEvent[]>(`/api/incidents/${id}/events`);
   setIncident = (id: number, action: 'ack' | 'resolve') => this.http.post<Incident>(`/api/incidents/${id}/${action}`, {});
+
+  webhooks = () => this.http.get<Webhook[]>('/api/webhooks');
+  createWebhook = (url: string) => this.http.post<Webhook & { secret: string }>('/api/webhooks', { url });
+  enableWebhook = (id: number, enabled: boolean) => this.http.put<Webhook>(`/api/webhooks/${id}`, { enabled });
+  deleteWebhook = (id: number) => this.http.delete<void>(`/api/webhooks/${id}`);
+  testWebhook = (id: number) => this.http.post<void>(`/api/webhooks/${id}/test`, {});
+  deliveries = (id: number) => this.http.get<Delivery[]>(`/api/webhooks/${id}/deliveries`);
+  retryDelivery = (id: number) => this.http.post<void>(`/api/deliveries/${id}/retry`, {});
 
   audit = (before = 0) => this.http.get<AuditEntry[]>('/api/audit', { params: { before } });
   users = () => this.http.get<User[]>('/api/users');

@@ -6,6 +6,7 @@ import { actorName, AuditEntry, errorText } from '../core/models';
 const ACTIONS: Record<string, string> = {
   'create monitor': 'Создал монитор', 'update monitor': 'Изменил монитор', 'delete monitor': 'Удалил монитор',
   'create user': 'Создал пользователя', 'set_role user': 'Сменил роль',
+  'create webhook': 'Добавил вебхук', 'delete webhook': 'Удалил вебхук', 'enable webhook': 'Включил вебхук', 'disable webhook': 'Выключил вебхук',
   'acknowledged incident': 'Взял инцидент в работу', 'resolved incident': 'Закрыл инцидент',
 };
 

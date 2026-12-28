@@ -6,7 +6,7 @@ import { RouterLink } from '@angular/router';
 import { exhaustMap, merge, of, timer, catchError, finalize } from 'rxjs';
 import { Api } from '../core/api';
 import { Live } from '../core/live';
-import { Check, errorText, median, Monitor, MonitorInput, MonitorState, REGIONS, STATES } from '../core/models';
+import { Check, checkFailure, errorText, median, Monitor, MonitorInput, MonitorState, REGIONS, STATES } from '../core/models';
 import { Session } from '../core/session';
 
 const SEVERITY: Record<MonitorState, number> = { down: 0, degraded: 1, pending: 2, up: 3, paused: 4 };
@@ -147,12 +147,8 @@ export class Monitors {
   protected label = (m: Monitor) => STATES[m.state];
   protected latency = (m: Monitor) => median(m.latest.filter((c) => c.ok).map((c) => c.latencyMs));
   protected reason(m: Monitor): string {
-    const reasons: Record<string, string> = {
-      timeout: 'Не ответил вовремя', 'dns error': 'Домен не найден', 'connection failed': 'Нет соединения',
-      'address not allowed': 'Внутренние адреса запрещены',
-    };
     const bad = m.state === 'paused' ? undefined : m.latest.find((c) => !c.ok);
-    return bad ? (reasons[bad.error] ?? `Код ответа ${bad.statusCode}`) : '';
+    return bad ? checkFailure(bad.statusCode ? `status ${bad.statusCode}` : bad.error) : '';
   }
 
   protected edit(m: Monitor | null) {

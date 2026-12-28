@@ -66,7 +66,7 @@ tbody tr:nth-child(2) { animation-delay: .04s; } tbody tr:nth-child(3) { animati
 @keyframes alarm { from { box-shadow: 0 0 0 0 #e8251a99; } to { box-shadow: 0 0 0 10px #e8251a00; } }
 @container (max-width: 520px) {
   .tools { width: 100%; }
-  .tools input, .tools select { flex: 1 1 140px; width: 0; }
+  .tools input:not([type='checkbox']), .tools select { flex: 1 1 140px; width: 0; }
 }
 @container (max-width: 860px) {
   .cards, .cards tbody { display: block; }
