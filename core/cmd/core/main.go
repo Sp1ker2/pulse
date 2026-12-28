@@ -13,7 +13,6 @@ import (
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 
-	"pulse/core/internal/auth"
 	"pulse/core/internal/checker"
 	"pulse/core/internal/config"
 	"pulse/core/internal/events"
@@ -87,7 +86,7 @@ func run(ctx context.Context) error {
 	background.Go(func() { _ = db.AsLeader(ctx, checks.Run) })
 
 	api := &httpapi.API{
-		DB: db, Redis: redis, Hub: live, Tokens: auth.NewTokens(cfg.JWTSecret),
+		DB: db, Redis: redis, Hub: live,
 		Notify: bus.PublishIncident, Reload: checks.Reload, Ready: bus.Connected,
 		AnalyticsURL: cfg.AnalyticsURL, DemoURL: cfg.DemoTargetURL, CookieSecure: cfg.CookieSecure,
 		Internal: &http.Client{Timeout: 10 * time.Second, Transport: otelhttp.NewTransport(http.DefaultTransport)},

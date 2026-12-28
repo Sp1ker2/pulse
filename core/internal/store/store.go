@@ -149,7 +149,6 @@ func (s *Store) userBy(ctx context.Context, column string, value any) (User, err
 	return one(pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[User]))
 }
 
-func (s *Store) UserByID(ctx context.Context, id int64) (User, error) { return s.userBy(ctx, "id", id) }
 func (s *Store) UserByEmail(ctx context.Context, email string) (User, error) {
 	return s.userBy(ctx, "email", email)
 }

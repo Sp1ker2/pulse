@@ -33,12 +33,12 @@ func (a *API) setSession(w http.ResponseWriter, value string, maxAge int) {
 		HttpOnly: true, Secure: a.CookieSecure, SameSite: http.SameSiteStrictMode})
 }
 
-func (a *API) startSession(w http.ResponseWriter, u store.User) error {
-	token, err := a.Tokens.Issue(u.ID, time.Now())
-	if err != nil {
+func (a *API) startSession(w http.ResponseWriter, r *http.Request, u store.User) error {
+	token, hash := auth.NewToken()
+	if err := a.DB.CreateSession(r.Context(), u.ID, hash, auth.SessionTTL); err != nil {
 		return err
 	}
-	a.setSession(w, token, int(auth.TokenTTL.Seconds()))
+	a.setSession(w, token, int(auth.SessionTTL.Seconds()))
 	return writeJSON(w, 200, u)
 }
 
@@ -50,14 +50,15 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) error {
 	if err := readJSON(w, r, &in); err != nil {
 		return err
 	}
-	u, err := a.DB.UserByEmail(r.Context(), strings.ToLower(strings.TrimSpace(in.Email)))
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	u, err := a.DB.UserByEmail(r.Context(), email)
 	if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
 	if !auth.CheckPassword(u.PasswordHash, in.Password) {
 		return fail(401, "bad_credentials", "Неверная почта или пароль")
 	}
-	return a.startSession(w, u)
+	return a.startSession(w, r, u)
 }
 
 func (a *API) demoLogin(w http.ResponseWriter, r *http.Request) error {
@@ -68,10 +69,15 @@ func (a *API) demoLogin(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	return a.startSession(w, u)
+	return a.startSession(w, r, u)
 }
 
-func (a *API) logout(w http.ResponseWriter, _ *http.Request) error {
+func (a *API) logout(w http.ResponseWriter, r *http.Request) error {
+	if cookie, err := r.Cookie(cookieName); err == nil {
+		if err := a.DB.DeleteSession(r.Context(), auth.HashToken(cookie.Value)); err != nil {
+			return err
+		}
+	}
 	a.setSession(w, "", -1)
 	w.WriteHeader(204)
 	return nil

@@ -1,7 +1,26 @@
 name: pulse
 
+# What a container may do if somebody breaks into it: nothing new gets
+# privileges, no file of the image changes, no fork bomb.
+x-safe: &safe
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 200
+  restart: unless-stopped
+
+# PostgreSQL starts as root to own its files and then becomes a plain user.
+x-database: &database
+  cap_drop: [ALL]
+  cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 300
+  restart: unless-stopped
+
 services:
   postgres:
+    <<: *database
     image: timescale/timescaledb:2.32.3-pg17
     environment:
       POSTGRES_USER: pulse
@@ -14,33 +33,41 @@ services:
       test: pg_isready -h 127.0.0.1 -U pulse
       interval: 3s
       retries: 30
-    restart: unless-stopped
+    networks: [data]
+    mem_limit: 1g
 
   redis:
+    <<: *safe
     image: redis:7-alpine
     command: redis-server --save "" --maxmemory 64mb --maxmemory-policy allkeys-lru
     healthcheck: { test: redis-cli ping, interval: 5s }
-    restart: unless-stopped
+    networks: [data]
+    user: redis
+    mem_limit: 128m
 
   nats:
+    <<: *safe
     image: nats:2.11-alpine
     command: -js -sd /data -m 8222
     volumes: [natsdata:/data]
     healthcheck: { test: wget -qO- http://127.0.0.1:8222/healthz, interval: 5s }
-    restart: unless-stopped
+    networks: [data]
+    mem_limit: 256m
 
   demo-target:
+    <<: *safe
     build: core
     image: pulse-core
     command: demotarget
-    restart: unless-stopped
+    networks: [demo]
+    mem_limit: 128m
 
   core:
+    <<: *safe
     build: core
     image: pulse-core
     environment:
       DATABASE_URL: postgres://pulse:${POSTGRES_PASSWORD}@postgres:5432/pulse
-      JWT_SECRET: ${JWT_SECRET}
       ADMIN_EMAIL: ${ADMIN_EMAIL}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
@@ -52,9 +79,11 @@ services:
       demo-target: { condition: service_started }
     healthcheck: { test: wget -qO- http://127.0.0.1:8000/readyz, interval: 3s, retries: 20, start_period: 60s }
     stop_grace_period: 20s
-    restart: unless-stopped
+    networks: [app, data, demo, outside]
+    mem_limit: 512m
 
   analytics:
+    <<: *safe
     build: analytics
     environment:
       DATABASE_URL: postgres://pulse:${POSTGRES_PASSWORD}@postgres:5432/pulse
@@ -66,15 +95,25 @@ services:
       test: python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/readyz')"
       interval: 5s
       retries: 20
-    restart: unless-stopped
+    networks: [data]
+    mem_limit: 768m
 
   web:
+    <<: *safe
     build: { context: ., dockerfile: deploy/web.Dockerfile }
     ports: ["${HTTP_PORT:-8090}:80"]
     depends_on:
       core: { condition: service_healthy }
       analytics: { condition: service_healthy }
-    restart: unless-stopped
+    networks: [edge, app]
+    mem_limit: 128m
+
+networks:
+  edge: # the only one with a door to the outside
+  app: { internal: true }
+  data: { internal: true } # the site cannot reach the databases
+  demo: { internal: true }
+  outside: # the core checks other sites; private addresses are refused by netguard
 
 volumes:
   pgdata:

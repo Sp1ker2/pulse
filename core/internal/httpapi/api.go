@@ -22,7 +22,6 @@ type API struct {
 	DB           *store.Store
 	Redis        *ratelimit.Redis
 	Hub          *hub.Hub
-	Tokens       *auth.Tokens
 	Notify       func(store.Incident) // pushes an incident change to browsers
 	Reload       func()               // tells the scheduler that monitors changed
 	Ready        func() bool
@@ -124,11 +123,7 @@ func (a *API) session(r *http.Request) (store.User, error) {
 	if err != nil {
 		return store.User{}, unauthorized
 	}
-	id, err := a.Tokens.Parse(cookie.Value)
-	if err != nil {
-		return store.User{}, unauthorized
-	}
-	u, err := a.DB.UserByID(r.Context(), id)
+	u, err := a.DB.UserBySession(r.Context(), auth.HashToken(cookie.Value))
 	if errors.Is(err, store.ErrNotFound) {
 		return u, unauthorized
 	}

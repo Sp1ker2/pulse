@@ -7,7 +7,6 @@ umask 077
 cat > .env <<EOF
 HTTP_PORT=8090
 POSTGRES_PASSWORD=$(openssl rand -hex 16)
-JWT_SECRET=$(openssl rand -hex 32)
 ADMIN_EMAIL=admin@pulse.local
 ADMIN_PASSWORD=$(openssl rand -hex 8)
 COOKIE_SECURE=false

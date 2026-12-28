@@ -4,7 +4,7 @@ services:
   core:
     environment:
       ALLOWED_HOSTS: demo-target:8081,kvartal:80 # an exception from the SSRF guard
-    networks: [default, kvartal]
+    networks: [kvartal]
 
 networks:
   kvartal:

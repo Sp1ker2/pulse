@@ -13,7 +13,9 @@ RUN npm ci --no-audit --no-fund
 COPY admin .
 RUN npm run build
 
-FROM nginx:1.28-alpine
+# Runs as a plain user, not as root.
+FROM nginxinc/nginx-unprivileged:1.29-alpine
 COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY deploy/headers.conf /etc/nginx/headers.conf
 COPY --from=web /src/dist /usr/share/nginx/html
 COPY --from=admin /src/dist/admin/browser /usr/share/nginx/html/admin

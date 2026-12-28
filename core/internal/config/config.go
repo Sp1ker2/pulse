@@ -15,7 +15,6 @@ type Config struct {
 	NATSURL       string
 	AnalyticsURL  string
 	DemoTargetURL string
-	JWTSecret     []byte
 	AdminEmail    string
 	AdminPassword string
 	CookieSecure  bool
@@ -32,7 +31,6 @@ func Load() (Config, error) {
 		NATSURL:       env("NATS_URL", "nats://nats:4222"),
 		AnalyticsURL:  env("ANALYTICS_URL", "http://analytics:8001"),
 		DemoTargetURL: env("DEMO_TARGET_URL", "http://demo-target:8081"),
-		JWTSecret:     []byte(os.Getenv("JWT_SECRET")),
 		AdminEmail:    env("ADMIN_EMAIL", "admin@pulse.local"),
 		AdminPassword: os.Getenv("ADMIN_PASSWORD"),
 		CookieSecure:  env("COOKIE_SECURE", "false") == "true",
@@ -49,9 +47,6 @@ func Load() (Config, error) {
 	c.Workers = workers
 	if c.DatabaseURL == "" {
 		return c, errors.New("DATABASE_URL is required")
-	}
-	if len(c.JWTSecret) < 32 {
-		return c, errors.New("JWT_SECRET must be at least 32 bytes")
 	}
 	if len(c.AdminPassword) < 10 {
 		return c, errors.New("ADMIN_PASSWORD must be at least 10 characters")
