@@ -75,6 +75,9 @@ func run(ctx context.Context) error {
 	if err := bus.Live(events.SubjectIncident, func(b []byte) { live.Broadcast("incident", b) }); err != nil {
 		return err
 	}
+	if err := bus.Live(events.SubjectLogout, func(b []byte) { live.End(string(b)) }); err != nil {
+		return err
+	}
 	stopAnomalies, err := bus.ConsumeAnomalies(ctx, db)
 	if err != nil {
 		return err
@@ -87,7 +90,7 @@ func run(ctx context.Context) error {
 
 	api := &httpapi.API{
 		DB: db, Redis: redis, Hub: live,
-		Notify: bus.PublishIncident, Reload: checks.Reload, Ready: bus.Connected,
+		Notify: bus.PublishIncident, LoggedOut: bus.PublishLogout, Reload: checks.Reload, Ready: bus.Connected,
 		AnalyticsURL: cfg.AnalyticsURL, DemoURL: cfg.DemoTargetURL, CookieSecure: cfg.CookieSecure,
 		Internal: &http.Client{Timeout: 10 * time.Second, Transport: otelhttp.NewTransport(http.DefaultTransport)},
 	}

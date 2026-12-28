@@ -22,6 +22,7 @@ const (
 	SubjectOpened   = "anomaly.opened"
 	SubjectCleared  = "anomaly.cleared"
 	SubjectIncident = "live.incident" // not persisted, only for open browsers
+	SubjectLogout   = "live.logout"   // the hash of a session that has ended
 )
 
 // CheckEvent carries Public so that the hub can filter without a lookup.
@@ -88,6 +89,13 @@ func (b *Bus) PublishIncident(inc store.Incident) {
 	}
 	if err != nil {
 		slog.Error("publish incident", "err", err)
+	}
+}
+
+// PublishLogout lets every replica close the streams of the session.
+func (b *Bus) PublishLogout(session string) {
+	if err := b.conn.Publish(SubjectLogout, []byte(session)); err != nil {
+		slog.Error("publish logout", "err", err) // the hub also checks sessions itself
 	}
 }
 

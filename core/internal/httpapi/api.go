@@ -3,6 +3,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log/slog"
@@ -23,6 +24,7 @@ type API struct {
 	Redis        *ratelimit.Redis
 	Hub          *hub.Hub
 	Notify       func(store.Incident) // pushes an incident change to browsers
+	LoggedOut    func(session string) // closes the live streams of a session
 	Reload       func()               // tells the scheduler that monitors changed
 	Ready        func() bool
 	AnalyticsURL string
@@ -183,8 +185,18 @@ func (a *API) Handler() http.Handler {
 	// The socket is outside otelhttp: a span for a day-long connection is useless.
 	root := http.NewServeMux()
 	root.HandleFunc("GET /api/ws", func(w http.ResponseWriter, r *http.Request) {
-		_, err := a.session(r)
-		a.Hub.Serve(w, r, err == nil)
+		var s hub.Session
+		if _, err := a.session(r); err == nil {
+			cookie, _ := r.Cookie(cookieName)
+			hash := auth.HashToken(cookie.Value)
+			s = hub.Session{ID: hex.EncodeToString(hash), Alive: func(ctx context.Context) bool {
+				ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+				defer cancel()
+				_, err := a.DB.UserBySession(ctx, hash)
+				return !errors.Is(err, store.ErrNotFound) // a busy database does not log anybody out
+			}}
+		}
+		a.Hub.Serve(w, r, s)
 	})
 	root.Handle("/", otelhttp.NewHandler(mux, "http", otelhttp.WithSpanNameFormatter(
 		func(_ string, r *http.Request) string { return r.Method + " " + r.URL.Path })))

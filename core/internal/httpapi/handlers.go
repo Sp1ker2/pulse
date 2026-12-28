@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -74,9 +75,11 @@ func (a *API) demoLogin(w http.ResponseWriter, r *http.Request) error {
 
 func (a *API) logout(w http.ResponseWriter, r *http.Request) error {
 	if cookie, err := r.Cookie(cookieName); err == nil {
-		if err := a.DB.DeleteSession(r.Context(), auth.HashToken(cookie.Value)); err != nil {
+		hash := auth.HashToken(cookie.Value)
+		if err := a.DB.DeleteSession(r.Context(), hash); err != nil {
 			return err
 		}
+		a.LoggedOut(hex.EncodeToString(hash))
 	}
 	a.setSession(w, "", -1)
 	w.WriteHeader(204)

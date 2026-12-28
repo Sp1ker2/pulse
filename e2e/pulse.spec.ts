@@ -66,6 +66,26 @@ test('after logout a stolen cookie is worthless', async ({ playwright, baseURL }
   for (const path of ['/api/users', '/api/audit']) expect((await demo.get(path)).status()).toBe(403)
 })
 
+test('logout closes a live stream that is already open', async ({ page, playwright, baseURL }) => {
+  await page.goto('/')
+  await page.request.post('/api/auth/demo', { data: {} })
+  await page.evaluate(() => {
+    const socket = new WebSocket(`${location.origin.replace('http', 'ws')}/api/ws`)
+    const seen = Object.assign(window, { stream: 'opening' })
+    socket.onopen = () => (seen.stream = 'open')
+    socket.onclose = () => (seen.stream = 'closed')
+  })
+  const stream = () => page.evaluate(() => (window as unknown as { stream: string }).stream)
+  await expect.poll(stream).toBe('open')
+  const other = await playwright.request.newContext({ baseURL })
+  await other.post('/api/auth/demo', { data: {} })
+  await other.post('/api/auth/logout')
+  await page.waitForTimeout(1000)
+  expect(await stream()).toBe('open') // another session has ended, not this one
+  await page.request.post('/api/auth/logout')
+  await expect.poll(stream, { timeout: 3000 }).toBe('closed')
+})
+
 test('guest is sent to login, foreign origin is rejected', async ({ page, request }) => {
   await page.goto('/admin/users')
   await expect(page).toHaveURL(/\/admin\/login$/)

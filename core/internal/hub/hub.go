@@ -15,7 +15,14 @@ const queueSize = 128
 
 type client struct {
 	queue chan []byte
-	all   bool // signed-in users also get events of private monitors
+	// Signed-in users also get events of private monitors. Empty for guests.
+	session string
+}
+
+// Session is what lets a browser see private monitors, for as long as it lasts.
+type Session struct {
+	ID    string
+	Alive func(context.Context) bool
 }
 
 type Hub struct {
@@ -48,12 +55,24 @@ func (h *Hub) Broadcast(kind string, data []byte) {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	for c := range h.clients {
-		if !meta.Public && !c.all {
+		if !meta.Public && c.session == "" {
 			continue
 		}
 		select {
 		case c.queue <- msg:
 		default:
+			delete(h.clients, c)
+			close(c.queue)
+		}
+	}
+}
+
+// End disconnects the browsers of a session. They connect again as guests.
+func (h *Hub) End(session string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for c := range h.clients {
+		if session != "" && c.session == session {
 			delete(h.clients, c)
 			close(c.queue)
 		}
@@ -69,19 +88,23 @@ func (h *Hub) remove(c *client) {
 	}
 }
 
-func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, all bool) {
+func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, session Session) {
 	conn, err := websocket.Accept(w, r, nil) // rejects foreign origins by default
 	if err != nil {
 		return
 	}
 	defer conn.CloseNow()
-	c := &client{queue: make(chan []byte, queueSize), all: all}
+	c := &client{queue: make(chan []byte, queueSize), session: session.ID}
 	h.mu.Lock()
 	h.clients[c] = struct{}{}
 	h.mu.Unlock()
 	defer h.remove(c)
 
 	ctx := conn.CloseRead(context.WithoutCancel(r.Context()))
+	// The session may have ended while the socket was being opened.
+	if session.ID != "" && !session.Alive(ctx) {
+		h.End(session.ID)
+	}
 	ping := time.NewTicker(25 * time.Second)
 	defer ping.Stop()
 	for {
@@ -94,13 +117,17 @@ func (h *Hub) Serve(w http.ResponseWriter, r *http.Request, all bool) {
 			return
 		case msg, ok := <-c.queue:
 			if !ok {
-				_ = conn.Close(websocket.StatusPolicyViolation, "too slow")
+				_ = conn.Close(websocket.StatusPolicyViolation, "connect again")
 				return
 			}
 			writeCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 			err = conn.Write(writeCtx, websocket.MessageText, msg)
 			cancel()
 		case <-ping.C:
+			if session.ID != "" && !session.Alive(ctx) {
+				h.End(session.ID) // it has expired, or the news of its end was lost
+				continue
+			}
 			pingCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 			err = conn.Ping(pingCtx)
 			cancel()
