@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 
 function failOnConsoleErrors(page: Page) {
@@ -48,6 +49,52 @@ test('demo editor manages own monitors but not public ones', async ({ page }) =>
   await page.getByRole('link', { name: 'Оплата' }).click()
   await expect(page.getByText('бюджет ошибок')).toBeVisible()
   await expect(page.getByRole('img', { name: /прогноз/ })).toBeVisible()
+  expect(errors).toEqual([])
+})
+
+test('an incident reaches a webhook; internal addresses and other roles do not', async ({ page, playwright, baseURL }) => {
+  test.setTimeout(150_000)
+  const errors = failOnConsoleErrors(page)
+  const env = Object.fromEntries(readFileSync('../.env', 'utf8').split('\n').map((l) => l.split(/=(.*)/s).slice(0, 2)))
+  const login = await page.request.post('/api/auth/login', { data: { email: env.ADMIN_EMAIL, password: env.ADMIN_PASSWORD } })
+  expect(login.status()).toBe(200)
+  await page.goto('/admin/webhooks')
+  const add = async (url: string) => {
+    await page.getByLabel('Адрес').fill(url)
+    await page.getByRole('button', { name: 'Добавить' }).click()
+    await expect(page.locator('code')).toHaveText(/^whsec_/)
+    return page.getByRole('region', { name: url })
+  }
+  const mark = Date.now()
+  const good = await add(`http://demo-target:8081/hook?${mark}`)
+  const bad = await add(`http://postgres:5432/?${mark}`)
+  try {
+    await good.getByRole('button', { name: 'Проверить' }).click()
+    await expect(good.getByRole('row', { name: /Проверка/ })).toContainText('Доставлено', { timeout: 10_000 })
+    await bad.getByRole('button', { name: 'Проверить' }).click()
+    await expect(bad.getByRole('row', { name: /Проверка/ })).toContainText('Внутренние адреса запрещены, повторим в', { timeout: 10_000 })
+
+    const monitors: { id: number; name: string }[] = await (await page.request.get('/api/monitors')).json()
+    const { id } = monitors.find((m) => m.name === 'Оплата')!
+    // An incident left by an earlier run would be continued, not opened.
+    const active = async () => (await (await page.request.get(`/api/incidents?status=active&monitor=${id}`)).json()).length
+    await expect.poll(active, { timeout: 70_000 }).toBe(0)
+    await page.request.post('/api/public/chaos', { data: { monitorId: id, mode: 'errors' } })
+    await expect(good.getByRole('row', { name: /Инцидент открыт/ })).toContainText('Доставлено', { timeout: 30_000 })
+    await page.setViewportSize({ width: 320, height: 640 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+    expect((await good.getByRole('checkbox', { name: 'Включён' }).boundingBox())!.width).toBeGreaterThan(15)
+    await page.reload()
+    await expect(page.locator('code')).toHaveCount(0) // the secret is shown once
+    expect(await (await page.request.get('/api/webhooks')).text()).not.toContain('whsec_')
+    const demo = await playwright.request.newContext({ baseURL })
+    await demo.post('/api/auth/demo', { data: {} })
+    expect((await demo.get('/api/webhooks')).status()).toBe(403)
+  } finally {
+    for (const hook of await (await page.request.get('/api/webhooks')).json()) {
+      if (hook.url.includes(mark)) await page.request.delete(`/api/webhooks/${hook.id}`)
+    }
+  }
   expect(errors).toEqual([])
 })
 

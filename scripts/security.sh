@@ -22,7 +22,7 @@ for s in core analytics web; do
 done
 check "a request from another site" 403 "$(code -X POST -H 'Origin: https://evil.example' -H 'Sec-Fetch-Site: cross-site' "$url/api/auth/demo")"
 check "analytics cannot reach the internet" no "$(inside analytics python -c "import urllib.request as r; r.urlopen('https://example.com', timeout=3)")"
-for path in monitors users audit incidents; do check "$path without a session" 401 "$(code "$url/api/$path")"; done
+for path in monitors users audit incidents webhooks; do check "$path without a session" 401 "$(code "$url/api/$path")"; done
 many=$(for _ in $(seq 40); do code -X POST -H 'Content-Type: application/json' -d '{"email":"admin@pulse.local","password":"guess"}' "$url/api/auth/login"; echo; done | grep -c 429)
 check "guessing the password is stopped" yes "$([ "$many" -gt 10 ] && echo yes || echo no)"
 check "the site cannot reach the database" no "$(inside web nc -z -w 2 postgres 5432)"
