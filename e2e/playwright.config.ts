@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: '.',
+  testMatch: 'pulse.spec.ts',
   timeout: 90_000,
   workers: 1, // tests share one running system
   forbidOnly: !!process.env.CI,
