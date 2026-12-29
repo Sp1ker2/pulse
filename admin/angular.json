@@ -27,7 +27,10 @@
             "styles": [
               "src/styles.css"
             ],
-            "baseHref": "/admin/"
+            "baseHref": "/admin/",
+            "define": {
+              "BROWSER_BUILD": "false"
+            }
           },
           "configurations": {
             "production": {
@@ -51,6 +54,14 @@
                   "inlineCritical": false
                 },
                 "fonts": false
+              }
+            },
+            "browser": {
+              "browser": "src/browser.ts",
+              "tsConfig": "tsconfig.browser.json",
+              "baseHref": "/pulse/admin/",
+              "define": {
+                "BROWSER_BUILD": "true"
               }
             },
             "development": {

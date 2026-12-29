@@ -9,6 +9,17 @@ import { median, ms, seconds } from '../lib/format'
 import { useLive } from '../lib/live'
 
 const live = useLive()
+const TEXT = BROWSER_BUILD
+  ? {
+      dots: 'Каждая точка — одна проверка: чем медленнее ответ, тем медленнее она летит. Ответы здесь придуманы: эта версия никуда не обращается.',
+      history: 'Сервисы и их ответы придуманы прямо в браузере. Правила, по которым находят сбои, те же, что в полной версии.',
+      crew: 'Пять частей полной версии.',
+    }
+  : {
+      dots: 'Каждая точка — настоящая проверка: чем медленнее ответ, тем медленнее она летит. Расстояния до регионов в демо имитируются.',
+      history: 'Первые сутки истории созданы при запуске как пример, дальше идут настоящие измерения.',
+      crew: 'Пять частей системы.',
+    }
 const picked = ref<number | null>(null)
 const monitor = computed(() => live.monitors.find((m) => m.id === picked.value) ?? null)
 /** Only these may be broken: the others belong to a real neighbour system. */
@@ -109,7 +120,7 @@ const chartIncidents = computed(() => live.incidents.filter((i) => i.monitorId =
       </div>
       <div class="right">
         <Globe :monitor-id="picked" />
-        <p>Каждая точка — настоящая проверка: чем медленнее ответ, тем медленнее она летит. Расстояния до регионов в демо имитируются.</p>
+        <p>{{ TEXT.dots }}</p>
       </div>
     </div>
   </section>
@@ -125,14 +136,14 @@ const chartIncidents = computed(() => live.incidents.filter((i) => i.monitorId =
     <div class="wrap">
       <h2>Все сервисы за сутки</h2>
       <ServiceList class="gap" />
-      <p class="small">Первые сутки истории созданы при запуске как пример, дальше идут настоящие измерения.</p>
+      <p class="small">{{ TEXT.history }}</p>
     </div>
   </section>
 
   <section id="inside" class="band black">
     <div class="wrap">
       <h2>Кто здесь работает</h2>
-      <p class="sub">Пять частей системы. Нажмите на любую, чтобы узнать, какое решение за ней стоит. Во время сбоя они волнуются по-настоящему.</p>
+      <p class="sub">{{ TEXT.crew }} Нажмите на любую, чтобы узнать, какое решение за ней стоит. Во время сбоя они волнуются по-настоящему.</p>
       <Crew />
     </div>
   </section>
@@ -141,7 +152,7 @@ const chartIncidents = computed(() => live.incidents.filter((i) => i.monitorId =
 <style scoped>
 .hero { background: var(--field); transition: background .6s, color .6s; overflow: clip; }
 .hero.alarm { background: var(--red); color: #fff; }
-.grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; align-items: center; padding-block: 16px 56px; min-height: min(820px, 100vh - 72px); }
+.grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; align-items: center; padding-block: 16px 56px; min-height: min(820px, 100vh - 72px - var(--note, 0px)); }
 .left { display: grid; gap: 20px; }
 .lede { font-size: 18px; max-width: 46ch; }
 .readout { font: 700 clamp(72px, 9.5vw, 132px)/.95 var(--display); letter-spacing: -.05em; white-space: nowrap; }
@@ -177,6 +188,11 @@ const chartIncidents = computed(() => live.incidents.filter((i) => i.monitorId =
   .readout { font-size: 60px; }
   .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding: 3px 20px; scrollbar-width: none; }
   .chip { flex: none; }
+}
+@media (min-width: 861px) and (min-height: 521px) and (max-height: 820px) {
+  .grid { padding-block: 0 32px; align-items: start; }
+  .left { gap: 14px; padding-top: 32px; }
+  .readout { font-size: 96px; }
 }
 @media (max-width: 380px) { .actions .btn { min-width: 0; flex: 1; padding: 0 12px; } }
 </style>

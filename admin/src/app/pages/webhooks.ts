@@ -9,6 +9,15 @@ import { checkFailure, Delivery, errorText, Webhook } from '../core/models';
 const TYPES: Record<string, string> = {
   test: 'Проверка', 'incident.open': 'Инцидент открыт', 'incident.acknowledged': 'Инцидент взят в работу', 'incident.resolved': 'Инцидент закрыт',
 };
+const TEXT = BROWSER_BUILD
+  ? {
+      about: 'Это показ без отправки: запросы не уходят, а ответы адресов придуманы. Чтобы увидеть повторы, добавьте https://example.com/503. Адрес https://example.com/410 попросит больше не писать.',
+      delivered: 'Доставлено (показ)',
+    }
+  : {
+      about: 'Когда инцидент открывается или закрывается, Pulse отправляет POST-запрос на ваш адрес. Если адрес не отвечает, запрос повторяется в течение суток.',
+      delivered: 'Доставлено',
+    };
 type Row = Webhook & { deliveries: Delivery[] };
 
 @Component({
@@ -16,7 +25,7 @@ type Row = Webhook & { deliveries: Delivery[] };
   imports: [DatePipe, ReactiveFormsModule],
   template: `
     <div class="head"><h1>Вебхуки</h1></div>
-    <p class="about">Когда инцидент открывается или закрывается, Pulse отправляет POST-запрос на ваш адрес. Если адрес не отвечает, запрос повторяется в течение суток.</p>
+    <p class="about">{{ about }}</p>
     <form [formGroup]="form" (ngSubmit)="create()">
       <label>Адрес <input id="hook-url" type="url" formControlName="url" placeholder="https://example.com/hook" autocomplete="off" /></label>
       <button class="btn main" [disabled]="form.invalid">Добавить</button>
@@ -72,6 +81,7 @@ type Row = Webhook & { deliveries: Delivery[] };
   `,
 })
 export class Webhooks {
+  protected readonly about = TEXT.about;
   protected api = inject(Api);
   protected readonly types = TYPES;
   protected readonly failure = checkFailure;
@@ -121,7 +131,7 @@ export class Webhooks {
   }
 
   protected status(d: Delivery, enabled: boolean): string {
-    if (d.status === 'delivered') return 'Доставлено';
+    if (d.status === 'delivered') return TEXT.delivered;
     if (d.status === 'failed') return 'Не доставлено';
     if (!enabled) return 'Ждёт включения';
     return d.error ? 'Ждёт повтора' : 'Отправляем';

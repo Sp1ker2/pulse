@@ -3,6 +3,7 @@ venv/
 .venv/
 node_modules/
 dist/
+pages/
 .angular/
 __pycache__/
 .pytest_cache/

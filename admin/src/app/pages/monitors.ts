@@ -57,6 +57,7 @@ const SEVERITY: Record<MonitorState, number> = { down: 0, degraded: 1, pending: 
       <form [formGroup]="form" (ngSubmit)="save()">
         <label>Название <input id="name" formControlName="name" maxlength="80" /></label>
         <label>Адрес <input id="url" type="url" formControlName="url" placeholder="https://example.com/health" /></label>
+        @if (hint) { <p class="muted">{{ hint }}</p> }
         <div class="two">
           <label>Метод <select id="method" formControlName="method"><option>GET</option><option>HEAD</option></select></label>
           <label>Ожидаемый статус <input id="expected" type="number" formControlName="expectedStatus" /></label>
@@ -85,6 +86,7 @@ const SEVERITY: Record<MonitorState, number> = { down: 0, degraded: 1, pending: 
   `,
 })
 export class Monitors {
+  protected readonly hint = BROWSER_BUILD ? 'По этому адресу никто не пойдёт: ответы здесь придуманы. Адрес с кодом в конце, например https://example.com/503, ответит этим кодом.' : '';
   private api = inject(Api);
   private live = inject(Live);
   protected session = inject(Session);
