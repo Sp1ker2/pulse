@@ -51,8 +51,8 @@ const fail = (status: number, code: string, message: string): never => {
   throw new Refusal(status, code, message)
 }
 const invalid = (message: string) => fail(422, 'validation', message)
-const missing = () => fail(404, 'not_found', 'Объект не найден')
-const conflict = () => fail(409, 'conflict', 'Объект уже изменён или существует')
+const missing = () => fail(404, 'not_found', 'Об’єкт не знайдено')
+const conflict = () => fail(409, 'conflict', 'Об’єкт уже змінено або він існує')
 
 /** The first visit: six demo services and a day of history, as in core/cmd/core/seed.go. */
 export function seed(w: World): Saved {
@@ -104,8 +104,18 @@ export class PulseServer {
 
   constructor(private w: World, saved: Saved, private publish: (e: LiveEvent) => void, private closeStreams: () => void = () => {}) {
     this.state = saved.state
+    this.rename()
     this.checker = new Checker(w, saved.checks, saved.state.latest)
     this.wake(this.state.tickedAt)
+  }
+
+  /** A save made before may hold old names of the demo services. A name changed by hand stays. */
+  private rename() {
+    for (const s of SERVICES) {
+      const m = this.state.monitors.find((one) => one.demoService === s.key)
+      const made = this.state.audit.find((e) => e.actor === 'system' && e.action === 'create' && e.entity === 'monitor' && e.entityId === m?.id)
+      if (m && made && made.details['name'] === m.name) made.details = { ...made.details, name: (m.name = s.name) }
+    }
   }
 
   /** After a start or a long sleep: fills the hole and learns the baseline again. */
@@ -217,7 +227,7 @@ export class PulseServer {
       case 'POST /auth/login': {
         this.limit('login', 10)
         const user = state.users.find((u) => u.hash && u.hash === body['password'] && u.email === String(body['email']).trim().toLowerCase())
-        return ok(this.enter(user ?? fail(401, 'bad_credentials', 'Неверная почта или пароль')))
+        return ok(this.enter(user ?? fail(401, 'bad_credentials', 'Неправильна пошта або пароль')))
       }
       case 'POST /auth/demo':
         this.limit('demo', 20)
@@ -246,7 +256,7 @@ export class PulseServer {
         return ok(state.monitors.map((m) => this.summary(m)))
       case 'POST /monitors': {
         const input = monitorInput(body)
-        if (state.monitors.length >= MAX_MONITORS) fail(409, 'limit', `Не больше ${MAX_MONITORS} мониторов`)
+        if (state.monitors.length >= MAX_MONITORS) fail(409, 'limit', `Максимум моніторів: ${MAX_MONITORS}`)
         const m: Monitor = { ...input, isPublic: input.isPublic && user.role === 'admin', id: this.id(), demoService: null, createdAt: iso(this.w.now()) }
         state.monitors.push(m)
         this.audit(user.email, 'create', 'monitor', m.id, { name: m.name, url: m.url })
@@ -255,7 +265,7 @@ export class PulseServer {
       case 'PUT /monitors/:id': {
         const input = monitorInput(body)
         const m = this.monitor(id)
-        if (user.role !== 'admin' && (m.isPublic || input.isPublic)) fail(403, 'public_monitor', 'Публичные мониторы меняет только администратор')
+        if (user.role !== 'admin' && (m.isPublic || input.isPublic)) fail(403, 'public_monitor', 'Публічні монітори змінює лише адміністратор')
         Object.assign(m, input)
         this.audit(user.email, 'update', 'monitor', id, { name: m.name, enabled: m.enabled })
         if (!m.enabled) this.closeIncidents(id)
@@ -263,7 +273,7 @@ export class PulseServer {
       }
       case 'DELETE /monitors/:id': {
         const m = this.monitor(id)
-        if (user.role !== 'admin' && m.isPublic) fail(403, 'public_monitor', 'Публичные мониторы удаляет только администратор')
+        if (user.role !== 'admin' && m.isPublic) fail(403, 'public_monitor', 'Публічні монітори видаляє лише адміністратор')
         this.closeIncidents(id)
         this.checker.forget(id)
         state.incidents = state.incidents.filter((i) => i.monitorId !== id)
@@ -280,7 +290,7 @@ export class PulseServer {
 
       case 'GET /incidents': {
         const status = query.get('status') ?? ''
-        if (!['', 'active', 'open', 'acknowledged', 'resolved'].includes(status)) fail(400, 'bad_status', 'Неизвестный статус')
+        if (!['', 'active', 'open', 'acknowledged', 'resolved'].includes(status)) fail(400, 'bad_status', 'Невідомий статус')
         const fits = (i: Incident) => !status || i.status === status || (status === 'active' && i.status !== 'resolved')
         const monitor = Number(query.get('monitor'))
         return ok(state.incidents.filter((i) => fits(i) && (!monitor || i.monitorId === monitor) && i.id < before).reverse().slice(0, 50).map((i) => this.shown(i)))
@@ -298,8 +308,8 @@ export class PulseServer {
         return ok(state.webhooks)
       case 'POST /webhooks': {
         const address = String(body['url'] ?? '').trim()
-        if (!validURL(address)) invalid('Нужен адрес http(s) без логина и пароля')
-        if (state.webhooks.length >= MAX_WEBHOOKS) fail(409, 'limit', `Не больше ${MAX_WEBHOOKS} адресов`)
+        if (!validURL(address)) invalid('Потрібна адреса http(s) без логіна й пароля')
+        if (state.webhooks.length >= MAX_WEBHOOKS) fail(409, 'limit', `Максимум адрес: ${MAX_WEBHOOKS}`)
         const hook: Webhook = { id: this.id(), url: address, enabled: true, createdAt: iso(this.w.now()) }
         state.webhooks.push(hook)
         this.audit(user.email, 'create', 'webhook', hook.id, {})
@@ -338,7 +348,7 @@ export class PulseServer {
         return ok(open(this.createUser(user.email, body)), 201)
       case 'PUT /users/:id/role': {
         const role = roleOf(body['role'])
-        if (id === user.id) fail(409, 'own_role', 'Нельзя менять собственную роль')
+        if (id === user.id) fail(409, 'own_role', 'Не можна змінювати власну роль')
         const other = state.users.find((u) => u.id === id) ?? missing()
         other.role = role
         this.audit(user.email, 'set_role', 'user', id, { role })
@@ -359,8 +369,8 @@ export class PulseServer {
   }
 
   private need(role: Role): User {
-    const user = this.user() ?? fail(401, 'unauthorized', 'Нужно войти')
-    if (RANK[user.role] < RANK[role]) fail(403, 'forbidden', 'Недостаточно прав')
+    const user = this.user() ?? fail(401, 'unauthorized', 'Потрібно увійти')
+    if (RANK[user.role] < RANK[role]) fail(403, 'forbidden', 'Недостатньо прав')
     return user
   }
 
@@ -373,7 +383,7 @@ export class PulseServer {
   private limit(name: string, n: number) {
     const now = this.w.now()
     const recent = (this.used.get(name) ?? []).filter((at) => at > now - MINUTE)
-    if (recent.length >= n) fail(429, 'rate_limited', 'Слишком много запросов, попробуйте чуть позже')
+    if (recent.length >= n) fail(429, 'rate_limited', 'Забагато запитів, спробуйте трохи пізніше')
     this.used.set(name, [...recent, now])
   }
 
@@ -384,8 +394,8 @@ export class PulseServer {
 
   private createUser(actor: string, body: Record<string, unknown>): User {
     const email = String(body['email'] ?? '').trim().toLowerCase()
-    if (!/^[^@]+@.+$/.test(email) || email.length > 254) invalid('Некорректная почта')
-    if (!body['password']) invalid('Пароль: от 10 до 72 символов')
+    if (!/^[^@]+@.+$/.test(email) || email.length > 254) invalid('Некоректна пошта')
+    if (!body['password']) invalid('Пароль: від 10 до 72 символів')
     const role = roleOf(body['role'])
     if (this.state.users.some((u) => u.email === email)) conflict()
     const user: User = { id: this.id(), email, role, createdAt: iso(this.w.now()), hash: String(body['password']) }
@@ -397,8 +407,8 @@ export class PulseServer {
   /** Breaks one of the demo services for a short time. */
   private chaos(id: number, mode: unknown) {
     this.limit('chaos', 6)
-    if (mode !== 'latency' && mode !== 'errors') return fail(400, 'bad_mode', 'mode: latency или errors')
-    const service = this.monitor(id).demoService ?? fail(403, 'not_demo', 'Ломать можно только демо-сервисы')
+    if (mode !== 'latency' && mode !== 'errors') return fail(400, 'bad_mode', 'mode: latency або errors')
+    const service = this.monitor(id).demoService ?? fail(403, 'not_demo', 'Ламати можна лише демо-сервіси')
     const now = this.w.now()
     this.state.faults.push({ service, mode, from: now, until: now + FAULT_MS })
     return { startedAt: iso(now), endsAt: iso(now + FAULT_MS) }
@@ -414,7 +424,7 @@ export class PulseServer {
   }
 
   private series(id: number, range: string | null) {
-    const [span, step] = RANGES[range ?? ''] ?? fail(400, 'bad_range', 'range: 15m, 1h или 24h')
+    const [span, step] = RANGES[range ?? ''] ?? fail(400, 'bad_range', 'range: 15m, 1h або 24h')
     return this.checker.of(this.monitor(id).id).series(this.w.now(), span, step)
   }
 
@@ -422,7 +432,7 @@ export class PulseServer {
   private report(id: number) {
     const now = this.w.now()
     const rows = this.checker.of(this.monitor(id).id).rows(now - DAY)
-    if (!rows.length) fail(404, 'no_data', 'Пока мало данных')
+    if (!rows.length) fail(404, 'no_data', 'Поки замало даних')
     const good = rows.filter((r) => r.ok)
     const [total, passed] = [count(rows), count(good)]
     const [p50, p95, p99] = percentiles(good, 0.5, 0.95, 0.99)
@@ -442,7 +452,7 @@ export class PulseServer {
   private forecast(id: number) {
     const rows = this.checker.of(this.monitor(id).id).rows(this.w.now() - HOUR).filter((r) => r.ok)
     const history = [...groups(rows, (r) => Math.floor(r.time / MINUTE) * MINUTE)].sort(([a], [b]) => a - b).map(([at, list]) => ({ at, value: percentiles(list, 0.5)[0]! }))
-    if (history.length < 10) fail(404, 'no_data', 'Пока мало данных')
+    if (history.length < 10) fail(404, 'no_data', 'Поки замало даних')
     const last = history.at(-1)!.at
     return {
       history: history.map((h) => ({ at: iso(h.at), value: h.value })),
@@ -452,7 +462,7 @@ export class PulseServer {
 }
 
 const open = ({ hash: _, ...user }: User) => user
-const roleOf = (role: unknown): Role => (typeof role === 'string' && Object.hasOwn(RANK, role) ? (role as Role) : invalid('Неизвестная роль'))
+const roleOf = (role: unknown): Role => (typeof role === 'string' && Object.hasOwn(RANK, role) ? (role as Role) : invalid('Невідома роль'))
 
 /** Old entries go away one by one, but not those that are still needed. */
 function trim<T>(list: T[], done: (one: T) => boolean) {
@@ -465,14 +475,14 @@ function monitorInput(body: Record<string, unknown>): MonitorInput {
   const text = (key: string) => String(body[key] ?? '').trim()
   const whole = (key: string, min: number, max: number) => Number.isInteger(body[key]) && (body[key] as number) >= min && (body[key] as number) <= max
   const [name, url] = [text('name'), text('url')]
-  if (!name || [...name].length > 80) invalid('Название: от 1 до 80 символов')
-  if (!validURL(url)) invalid('Нужен адрес http(s) без логина и пароля')
-  if (body['method'] !== 'GET' && body['method'] !== 'HEAD') invalid('Метод: GET или HEAD')
-  if (!whole('intervalS', 3, 3600)) invalid('Интервал: от 3 до 3600 секунд')
-  if (!whole('timeoutMs', 100, 30_000)) invalid('Таймаут: от 100 до 30000 мс')
-  if (!whole('expectedStatus', 100, 599)) invalid('Ожидаемый статус: от 100 до 599')
+  if (!name || [...name].length > 80) invalid('Назва: від 1 до 80 символів')
+  if (!validURL(url)) invalid('Потрібна адреса http(s) без логіна й пароля')
+  if (body['method'] !== 'GET' && body['method'] !== 'HEAD') invalid('Метод: GET або HEAD')
+  if (!whole('intervalS', 3, 3600)) invalid('Інтервал: від 3 до 3600 секунд')
+  if (!whole('timeoutMs', 100, 30_000)) invalid('Таймаут: від 100 до 30000 мс')
+  if (!whole('expectedStatus', 100, 599)) invalid('Очікуваний статус: від 100 до 599')
   const regions = [...new Set(body['regions'] as string[])].sort()
-  if (!regions.length || regions.some((r) => !REGIONS.includes(r))) invalid('Выберите хотя бы один регион')
+  if (!regions.length || regions.some((r) => !REGIONS.includes(r))) invalid('Виберіть хоча б один регіон')
   return { name, url, method: body['method'] as string, intervalS: body['intervalS'] as number, timeoutMs: body['timeoutMs'] as number, expectedStatus: body['expectedStatus'] as number, regions, enabled: body['enabled'] === true, isPublic: body['isPublic'] === true }
 }
 

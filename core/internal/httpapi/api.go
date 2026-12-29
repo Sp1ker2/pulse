@@ -54,14 +54,14 @@ func (h handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case errors.As(err, &ae):
 	case errors.Is(err, store.ErrNotFound):
-		ae = &apiError{404, "not_found", "Объект не найден"}
+		ae = &apiError{404, "not_found", "Об’єкт не знайдено"}
 	case errors.Is(err, store.ErrConflict):
-		ae = &apiError{409, "conflict", "Объект уже изменён или существует"}
+		ae = &apiError{409, "conflict", "Об’єкт уже змінено або він існує"}
 	case errors.Is(r.Context().Err(), context.Canceled):
 		return // the browser is gone
 	default:
 		slog.Error("request failed", "method", r.Method, "route", r.Pattern, "err", err)
-		ae = &apiError{500, "internal", "Внутренняя ошибка"}
+		ae = &apiError{500, "internal", "Внутрішня помилка"}
 	}
 	writeJSON(w, ae.status, map[string]any{"error": ae})
 }
@@ -86,7 +86,7 @@ func readJSON(w http.ResponseWriter, r *http.Request, dst any) error {
 	dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 64<<10))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {
-		return fail(400, "bad_json", "Некорректный JSON")
+		return fail(400, "bad_json", "Некоректний JSON")
 	}
 	return nil
 }
@@ -110,7 +110,7 @@ func (a *API) limit(r *http.Request, name string, n int, window time.Duration) e
 	if a.Redis.Allow(r.Context(), name+":"+clientIP(r), n, window) {
 		return nil
 	}
-	return fail(429, "rate_limited", "Слишком много запросов, попробуйте чуть позже")
+	return fail(429, "rate_limited", "Забагато запитів, спробуйте трохи пізніше")
 }
 
 type userKey struct{}
@@ -120,7 +120,7 @@ func currentUser(r *http.Request) store.User { return r.Context().Value(userKey{
 const cookieName = "pulse_session"
 
 func (a *API) session(r *http.Request) (store.User, error) {
-	unauthorized := fail(401, "unauthorized", "Нужно войти")
+	unauthorized := fail(401, "unauthorized", "Потрібно увійти")
 	cookie, err := r.Cookie(cookieName)
 	if err != nil {
 		return store.User{}, unauthorized
@@ -139,7 +139,7 @@ func (a *API) require(role auth.Role, h handler) handler {
 			return err
 		}
 		if !u.Role.AtLeast(role) {
-			return fail(403, "forbidden", "Недостаточно прав")
+			return fail(403, "forbidden", "Недостатньо прав")
 		}
 		return h(w, r.WithContext(context.WithValue(r.Context(), userKey{}, u)))
 	}

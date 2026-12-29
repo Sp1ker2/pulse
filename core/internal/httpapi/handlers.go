@@ -58,7 +58,7 @@ func (a *API) login(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if !auth.CheckPassword(u.PasswordHash, in.Password) {
-		return fail(401, "bad_credentials", "Неверная почта или пароль")
+		return fail(401, "bad_credentials", "Неправильна пошта або пароль")
 	}
 	return a.startSession(w, r, u)
 }
@@ -122,7 +122,7 @@ func (a *API) writeSeries(w http.ResponseWriter, r *http.Request, id int64) erro
 	name := r.URL.Query().Get("range")
 	rng, ok := ranges[name]
 	if !ok {
-		return fail(400, "bad_range", "range: 15m, 1h или 24h")
+		return fail(400, "bad_range", "range: 15m, 1h або 24h")
 	}
 	b, err := a.Redis.Cached(r.Context(), fmt.Sprintf("series:%d:%s", id, name), rng.cache, func() ([]byte, error) {
 		points, err := a.DB.Series(r.Context(), id, rng.span, rng.step)
@@ -174,14 +174,14 @@ func (a *API) chaos(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if in.Mode != "latency" && in.Mode != "errors" {
-		return fail(400, "bad_mode", "mode: latency или errors")
+		return fail(400, "bad_mode", "mode: latency або errors")
 	}
 	m, err := a.DB.Monitor(r.Context(), in.MonitorID)
 	if err != nil {
 		return err
 	}
 	if m.DemoService == nil {
-		return fail(403, "not_demo", "Ломать можно только демо-сервисы")
+		return fail(403, "not_demo", "Ламати можна лише демо-сервіси")
 	}
 	q := url.Values{"service": {*m.DemoService}, "mode": {in.Mode}, "ttl": {chaosTTL.String()}}
 	req, err := http.NewRequestWithContext(r.Context(), "POST", a.DemoURL+"/chaos?"+q.Encode(), nil)
@@ -206,27 +206,27 @@ func validateMonitor(in *store.MonitorInput) error {
 	in.Name, in.URL = strings.TrimSpace(in.Name), strings.TrimSpace(in.URL)
 	bad := func(msg string) error { return fail(422, "validation", msg) }
 	if n := utf8.RuneCountInString(in.Name); n < 1 || n > 80 {
-		return bad("Название: от 1 до 80 символов")
+		return bad("Назва: від 1 до 80 символів")
 	}
 	if netguard.ValidateURL(in.URL) != nil {
-		return bad("Нужен адрес http(s) без логина и пароля")
+		return bad("Потрібна адреса http(s) без логіна й пароля")
 	}
 	if in.Method != "GET" && in.Method != "HEAD" {
-		return bad("Метод: GET или HEAD")
+		return bad("Метод: GET або HEAD")
 	}
 	if in.IntervalS < 3 || in.IntervalS > 3600 {
-		return bad("Интервал: от 3 до 3600 секунд")
+		return bad("Інтервал: від 3 до 3600 секунд")
 	}
 	if in.TimeoutMs < 100 || in.TimeoutMs > 30000 {
-		return bad("Таймаут: от 100 до 30000 мс")
+		return bad("Таймаут: від 100 до 30000 мс")
 	}
 	if in.ExpectedStatus < 100 || in.ExpectedStatus > 599 {
-		return bad("Ожидаемый статус: от 100 до 599")
+		return bad("Очікуваний статус: від 100 до 599")
 	}
 	slices.Sort(in.Regions)
 	in.Regions = slices.Compact(in.Regions)
 	if len(in.Regions) == 0 || slices.ContainsFunc(in.Regions, func(s string) bool { return !slices.Contains(Regions, s) }) {
-		return bad("Выберите хотя бы один регион")
+		return bad("Виберіть хоча б один регіон")
 	}
 	return nil
 }
@@ -252,7 +252,7 @@ func (a *API) createMonitor(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if len(existing) >= maxMonitors {
-		return fail(409, "limit", fmt.Sprintf("Не больше %d мониторов", maxMonitors))
+		return fail(409, "limit", fmt.Sprintf("Максимум моніторів: %d", maxMonitors))
 	}
 	// The shared demo account must not be able to write on the public page.
 	in.IsPublic = in.IsPublic && currentUser(r).Role == auth.Admin
@@ -281,7 +281,7 @@ func (a *API) updateMonitor(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if currentUser(r).Role != auth.Admin && (old.IsPublic || in.IsPublic) {
-		return fail(403, "public_monitor", "Публичные мониторы меняет только администратор")
+		return fail(403, "public_monitor", "Публічні монітори змінює лише адміністратор")
 	}
 	m, err := a.DB.UpdateMonitor(r.Context(), currentUser(r).Email, id, in)
 	if err != nil {
@@ -321,7 +321,7 @@ func (a *API) deleteMonitor(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if m.IsPublic && currentUser(r).Role != auth.Admin {
-		return fail(403, "public_monitor", "Публичные мониторы удаляет только администратор")
+		return fail(403, "public_monitor", "Публічні монітори видаляє лише адміністратор")
 	}
 	if err := a.closeIncidents(r, id); err != nil {
 		return err
@@ -355,15 +355,15 @@ func (a *API) analytics(kind string) handler {
 		}
 		resp, err := a.Internal.Do(req)
 		if err != nil {
-			return fail(502, "analytics_unavailable", "Аналитика временно недоступна")
+			return fail(502, "analytics_unavailable", "Аналітика тимчасово недоступна")
 		}
 		defer resp.Body.Close()
 		if resp.StatusCode == 404 {
-			return fail(404, "no_data", "Пока мало данных")
+			return fail(404, "no_data", "Поки замало даних")
 		}
 		var buf bytes.Buffer
 		if _, err := io.Copy(&buf, io.LimitReader(resp.Body, 1<<20)); err != nil || resp.StatusCode != 200 {
-			return fail(502, "analytics_unavailable", "Аналитика временно недоступна")
+			return fail(502, "analytics_unavailable", "Аналітика тимчасово недоступна")
 		}
 		writeRaw(w, 200, buf.Bytes())
 		return nil
@@ -375,7 +375,7 @@ func (a *API) analytics(kind string) handler {
 func (a *API) listIncidents(w http.ResponseWriter, r *http.Request) error {
 	status := r.URL.Query().Get("status")
 	if !slices.Contains([]string{"", "active", "open", "acknowledged", "resolved"}, status) {
-		return fail(400, "bad_status", "Неизвестный статус")
+		return fail(400, "bad_status", "Невідомий статус")
 	}
 	list, err := a.DB.Incidents(r.Context(), store.IncidentFilter{
 		Status: status, MonitorID: queryInt(r, "monitor"), Before: queryInt(r, "before"), Limit: 50})
@@ -441,13 +441,13 @@ func (a *API) createUser(w http.ResponseWriter, r *http.Request) error {
 	}
 	in.Email = strings.ToLower(strings.TrimSpace(in.Email))
 	if at := strings.IndexByte(in.Email, '@'); at < 1 || at == len(in.Email)-1 || len(in.Email) > 254 {
-		return fail(422, "validation", "Некорректная почта")
+		return fail(422, "validation", "Некоректна пошта")
 	}
 	if len(in.Password) < 10 || len(in.Password) > 72 { // 72 bytes is the bcrypt limit
-		return fail(422, "validation", "Пароль: от 10 до 72 символов")
+		return fail(422, "validation", "Пароль: від 10 до 72 символів")
 	}
 	if !in.Role.Valid() {
-		return fail(422, "validation", "Неизвестная роль")
+		return fail(422, "validation", "Невідома роль")
 	}
 	hash, err := auth.HashPassword(in.Password)
 	if err != nil {
@@ -472,10 +472,10 @@ func (a *API) setRole(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if !in.Role.Valid() {
-		return fail(422, "validation", "Неизвестная роль")
+		return fail(422, "validation", "Невідома роль")
 	}
 	if id == currentUser(r).ID {
-		return fail(409, "own_role", "Нельзя менять собственную роль")
+		return fail(409, "own_role", "Не можна змінювати власну роль")
 	}
 	if err := a.DB.SetUserRole(r.Context(), currentUser(r).Email, id, in.Role); err != nil {
 		return err

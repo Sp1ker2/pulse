@@ -11,10 +11,10 @@ export interface World {
 export const SERVICES = [
   { key: 'checkout', name: 'Оплата', baseMs: 48, flaky: false },
   { key: 'catalog', name: 'Каталог', baseMs: 34, flaky: false },
-  { key: 'auth', name: 'Авторизация', baseMs: 26, flaky: false },
-  { key: 'search', name: 'Поиск', baseMs: 62, flaky: true },
-  { key: 'media', name: 'Картинки', baseMs: 14, flaky: false },
-  { key: 'partners', name: 'API партнёров', baseMs: 88, flaky: true },
+  { key: 'auth', name: 'Авторизація', baseMs: 26, flaky: false },
+  { key: 'search', name: 'Пошук', baseMs: 62, flaky: true },
+  { key: 'media', name: 'Зображення', baseMs: 14, flaky: false },
+  { key: 'partners', name: 'API партнерів', baseMs: 88, flaky: true },
 ]
 export const DEMO_HOST = 'demo-target:8081'
 const distance: Record<string, number> = { fra: 8, nyc: 82, sfo: 146, gru: 198, sgp: 162, syd: 248 }

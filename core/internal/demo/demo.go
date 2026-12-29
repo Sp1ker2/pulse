@@ -16,10 +16,10 @@ type Service struct {
 var Services = []Service{
 	{"checkout", "Оплата", 48, false},
 	{"catalog", "Каталог", 34, false},
-	{"auth", "Авторизация", 26, false},
-	{"search", "Поиск", 62, true},
-	{"media", "Картинки", 14, false},
-	{"partners", "API партнёров", 88, true},
+	{"auth", "Авторизація", 26, false},
+	{"search", "Пошук", 62, true},
+	{"media", "Зображення", 14, false},
+	{"partners", "API партнерів", 88, true},
 }
 
 var distance = map[string]float64{"fra": 8, "nyc": 82, "sfo": 146, "gru": 198, "sgp": 162, "syd": 248}

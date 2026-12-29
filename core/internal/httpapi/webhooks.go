@@ -28,14 +28,14 @@ func (a *API) createWebhook(w http.ResponseWriter, r *http.Request) error {
 	}
 	in.URL = strings.TrimSpace(in.URL)
 	if netguard.ValidateURL(in.URL) != nil {
-		return fail(422, "validation", "Нужен адрес http(s) без логина и пароля")
+		return fail(422, "validation", "Потрібна адреса http(s) без логіна й пароля")
 	}
 	existing, err := a.DB.Webhooks(r.Context())
 	if err != nil {
 		return err
 	}
 	if len(existing) >= maxWebhooks {
-		return fail(409, "limit", fmt.Sprintf("Не больше %d адресов", maxWebhooks))
+		return fail(409, "limit", fmt.Sprintf("Максимум адрес: %d", maxWebhooks))
 	}
 	secret := webhook.NewSecret()
 	hook, err := a.DB.CreateWebhook(r.Context(), currentUser(r).Email, in.URL, secret)
