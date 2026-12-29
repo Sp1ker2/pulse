@@ -13,7 +13,7 @@ import { ThemeSwitch } from './theme-switch';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, ThemeSwitch],
   template: `
     <aside [class.alarm]="active() > 0">
-      <a class="logo" href="/">Pulse</a>
+      <a class="logo" href="../">Pulse</a>
       <nav>
         <a routerLink="/monitors" routerLinkActive="on">Мониторы</a>
         <a routerLink="/incidents" routerLinkActive="on">Инциденты @if (active()) { <b>{{ active() }}</b> }</a>
@@ -33,8 +33,8 @@ import { ThemeSwitch } from './theme-switch';
     <main><router-outlet /></main>
   `,
   styles: `
-    :host { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100dvh; }
-    aside { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 28px; padding: 26px 20px; background: var(--field); transition: background .5s, color .5s; }
+    :host { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100dvh - var(--note, 0px)); }
+    aside { position: sticky; top: var(--note, 0px); height: calc(100dvh - var(--note, 0px)); display: flex; flex-direction: column; gap: 28px; padding: 26px 20px; background: var(--field); transition: background .5s, color .5s; }
     .alarm { background: var(--red); color: #fff; }
     .logo { font: 700 28px var(--display); text-decoration: none; padding-left: 12px; }
     nav { display: grid; gap: 4px; }
@@ -47,7 +47,7 @@ import { ThemeSwitch } from './theme-switch';
     main { padding: 34px clamp(16px, 3.5vw, 52px) 60px; }
     @media (max-width: 820px) {
       :host { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
-      aside { z-index: 5; height: auto; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 8px 16px; }
+      aside { z-index: 5; top: 0; height: auto; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; padding: 8px 16px; }
       .logo { padding: 0; font-size: 24px; }
       nav { grid-row: 2; grid-column: 1 / -1; display: flex; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
       nav a { flex: none; gap: 8px; }

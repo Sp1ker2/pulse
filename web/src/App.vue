@@ -13,7 +13,7 @@ async function openAdmin() {
   loginError.value = ''
   try {
     await api.demoLogin()
-    location.href = '/admin/'
+    location.href = `${import.meta.env.BASE_URL}admin/`
   } catch (e) {
     loginError.value = (e as Error).message
   }

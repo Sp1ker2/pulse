@@ -8,7 +8,7 @@ import App from './App.vue'
 import Home from './views/Home.vue'
 
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHistory(import.meta.env.BASE_URL),
   scrollBehavior: (to, _from, saved) => saved ?? (to.hash ? { el: to.hash, behavior: 'smooth' } : { top: 0 }),
   routes: [
     { path: '/', component: Home, meta: { title: 'мониторинг сервисов' } },
