@@ -11,14 +11,14 @@ import { useLive } from '../lib/live'
 const live = useLive()
 const TEXT = BROWSER_BUILD
   ? {
-      dots: 'Каждая точка — одна проверка: чем медленнее ответ, тем медленнее она летит. Ответы здесь придуманы: эта версия никуда не обращается.',
-      history: 'Сервисы и их ответы придуманы прямо в браузере. Правила, по которым находят сбои, те же, что в полной версии.',
-      crew: 'Пять частей полной версии.',
+      dots: 'Кожна точка — одна перевірка: що повільніша відповідь, то повільніше вона летить. Відповіді тут вигадані: ця версія нікуди не звертається.',
+      history: 'Сервіси та їхні відповіді вигадані просто в браузері. Правила, за якими знаходять збої, ті самі, що й у повній версії.',
+      crew: 'П’ять частин повної версії.',
     }
   : {
-      dots: 'Каждая точка — настоящая проверка: чем медленнее ответ, тем медленнее она летит. Расстояния до регионов в демо имитируются.',
-      history: 'Первые сутки истории созданы при запуске как пример, дальше идут настоящие измерения.',
-      crew: 'Пять частей системы.',
+      dots: 'Кожна точка — справжня перевірка: що повільніша відповідь, то повільніше вона летить. Відстані до регіонів у демо імітуються.',
+      history: 'Першу добу історії створено під час запуску як приклад, далі йдуть справжні вимірювання.',
+      crew: 'П’ять частин системи.',
     }
 const picked = ref<number | null>(null)
 const monitor = computed(() => live.monitors.find((m) => m.id === picked.value) ?? null)
@@ -30,7 +30,7 @@ const latency = computed(() => median(monitor.value?.latest.filter((c) => c.ok).
 const failing = computed(() => monitor.value?.latest.filter((c) => !c.ok).length ?? 0)
 const readout = computed(() => {
   if (!monitor.value?.latest.length) return '…'
-  return failing.value * 2 > monitor.value.latest.length || latency.value === null ? 'сбой' : ms(latency.value)
+  return failing.value * 2 > monitor.value.latest.length || latency.value === null ? 'збій' : ms(latency.value)
 })
 
 // ---- experiment: break the service and time the reaction
@@ -55,10 +55,10 @@ const steps = computed(() => {
   const since = (t: number) => seconds(Math.max(0, t - r.startedAt))
   const ended = clock.value >= r.endsAt
   return [
-    { text: 'Сервис сломан', value: '0 с', done: true },
-    { text: i ? 'Сбой найден, инцидент открыт' : 'Ищем аномалию', value: since(i ? Date.parse(i.openedAt) : clock.value), done: !!i },
-    { text: ended ? 'Поломка закончилась' : 'Поломка закончится сама', value: ended ? since(r.endsAt) : `через ${Math.ceil((r.endsAt - clock.value) / 1000)} с`, done: ended },
-    { text: i?.resolvedAt ? 'Инцидент закрыт' : 'Ждём восстановления', value: i?.resolvedAt ? since(Date.parse(i.resolvedAt)) : '', done: !!i?.resolvedAt },
+    { text: 'Сервіс зламано', value: '0 с', done: true },
+    { text: i ? 'Збій знайдено, інцидент відкрито' : 'Шукаємо аномалію', value: since(i ? Date.parse(i.openedAt) : clock.value), done: !!i },
+    { text: ended ? 'Поломка закінчилася' : 'Поломка закінчиться сама', value: ended ? since(r.endsAt) : `за ${Math.ceil((r.endsAt - clock.value) / 1000)} с`, done: ended },
+    { text: i?.resolvedAt ? 'Інцидент закрито' : 'Чекаємо на відновлення', value: i?.resolvedAt ? since(Date.parse(i.resolvedAt)) : '', done: !!i?.resolvedAt },
   ]
 })
 const finished = computed(() => !!incident.value?.resolvedAt)
@@ -99,18 +99,18 @@ const chartIncidents = computed(() => live.incidents.filter((i) => i.monitorId =
   <section class="hero" :class="{ alarm: live.alarm }">
     <div class="wrap grid">
       <div class="left">
-        <h1>Сломайте сервис, а Pulse это заметит</h1>
-        <p class="lede">Шесть демо-сервисов проверяются каждые 3 секунды из шести регионов. Выберите один и устройте ему сбой.</p>
+        <h1>Зламайте сервіс, а Pulse це помітить</h1>
+        <p class="lede">Шість демо-сервісів перевіряються кожні 3 секунди із шести регіонів. Виберіть один і влаштуйте йому збій.</p>
 
-        <div class="chips" role="group" aria-label="Сервис">
+        <div class="chips" role="group" aria-label="Сервіс">
           <button v-for="m in demos" :key="m.id" class="chip" :aria-pressed="m.id === picked" @click="picked = m.id">{{ m.name }}</button>
         </div>
 
         <div class="readout num" data-testid="readout">{{ readout }}</div>
 
         <div class="actions">
-          <button class="btn" :disabled="busy || running || !monitor" @click="breakIt('errors')">Уронить</button>
-          <button class="btn light" :disabled="busy || running || !monitor" @click="breakIt('latency')">Замедлить</button>
+          <button class="btn" :disabled="busy || running || !monitor" @click="breakIt('errors')">Покласти</button>
+          <button class="btn light" :disabled="busy || running || !monitor" @click="breakIt('latency')">Сповільнити</button>
         </div>
         <p v-if="error" class="error" role="alert">{{ error }}</p>
 
@@ -127,14 +127,14 @@ const chartIncidents = computed(() => live.incidents.filter((i) => i.monitorId =
 
   <section class="band white">
     <div class="wrap">
-      <h2>{{ monitor?.name ?? 'Сервис' }}: последние 15 минут</h2>
+      <h2>{{ monitor?.name ?? 'Сервіс' }}: останні 15 хвилин</h2>
       <LatencyChart class="gap" :points="points" :incidents="chartIncidents" />
     </div>
   </section>
 
   <section id="services" class="band">
     <div class="wrap">
-      <h2>Все сервисы за сутки</h2>
+      <h2>Усі сервіси за добу</h2>
       <ServiceList class="gap" />
       <p class="small">{{ TEXT.history }}</p>
     </div>
@@ -142,8 +142,8 @@ const chartIncidents = computed(() => live.incidents.filter((i) => i.monitorId =
 
   <section id="inside" class="band black">
     <div class="wrap">
-      <h2>Кто здесь работает</h2>
-      <p class="sub">{{ TEXT.crew }} Нажмите на любую, чтобы узнать, какое решение за ней стоит. Во время сбоя они волнуются по-настоящему.</p>
+      <h2>Хто тут працює</h2>
+      <p class="sub">{{ TEXT.crew }} Натисніть на будь-яку, щоб дізнатися, яке рішення за нею стоїть. Під час збою вони хвилюються по-справжньому.</p>
       <Crew />
     </div>
   </section>

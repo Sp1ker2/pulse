@@ -154,7 +154,7 @@ onMounted(() => {
       ctx.arc(p[0], p[1], 5, 0, 7)
       ctx.fill()
       ctx.stroke()
-      const text = check ? `${city}  ${bad ? 'сбой' : ms(check.latencyMs)}` : city
+      const text = check ? `${city}  ${bad ? 'збій' : ms(check.latencyMs)}` : city
       const w = ctx.measureText(text).width + 18
       const h = font * 1.9
       const x = Math.min(Math.max(p[0] - w / 2, 2), size - w - 2)
@@ -214,7 +214,7 @@ onUnmounted(() => stop())
 </script>
 
 <template>
-  <canvas ref="canvas" role="img" aria-label="Глобус с проверками сервиса из шести регионов в реальном времени" />
+  <canvas ref="canvas" role="img" aria-label="Глобус із перевірками сервісу із шести регіонів у реальному часі" />
 </template>
 
 <style scoped>

@@ -11,43 +11,43 @@ function failOnConsoleErrors(page: Page) {
 test('visitor breaks a service, Pulse detects it and recovers', async ({ page }) => {
   const errors = failOnConsoleErrors(page)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Картинки' }).click()
+  await page.getByRole('button', { name: 'Зображення' }).click()
   await expect(page.getByTestId('readout')).toContainText('мс')
-  await page.getByRole('button', { name: 'Уронить' }).click()
+  await page.getByRole('button', { name: 'Покласти' }).click()
 
   const steps = page.getByTestId('steps')
-  await expect(steps).toContainText('Сбой найден', { timeout: 25_000 })
-  await expect(page.getByTestId('readout')).toHaveText('сбой')
-  await expect(page.getByRole('status')).toContainText('Картинки не отвечает')
-  await expect(steps).toContainText('Инцидент закрыт', { timeout: 60_000 })
+  await expect(steps).toContainText('Збій знайдено', { timeout: 25_000 })
+  await expect(page.getByTestId('readout')).toHaveText('збій')
+  await expect(page.getByRole('status')).toContainText('Зображення не відповідає')
+  await expect(steps).toContainText('Інцидент закрито', { timeout: 60_000 })
   expect(errors).toEqual([])
 })
 
 test('demo editor manages own monitors but not public ones', async ({ page }) => {
   const errors = failOnConsoleErrors(page)
   await page.goto('/')
-  await page.getByRole('button', { name: 'Открыть админку' }).click()
-  await expect(page.getByRole('heading', { name: 'Мониторы' })).toBeVisible()
-  await expect(page.getByRole('row', { name: /Оплата/ })).toContainText('Только чтение')
+  await page.getByRole('button', { name: 'Відкрити адмінку' }).click()
+  await expect(page.getByRole('heading', { name: 'Монітори' })).toBeVisible()
+  await expect(page.getByRole('row', { name: /Оплата/ })).toContainText('Лише перегляд')
   await expect(page.getByRole('link', { name: 'Журнал' })).toHaveCount(0)
 
   // An address inside the private network must be refused by the SSRF guard.
   const name = `SSRF ${Date.now()}`
-  await page.getByRole('button', { name: 'Добавить монитор' }).click()
-  await page.getByLabel('Название').fill(name)
-  await page.getByLabel('Адрес', { exact: true }).fill('http://postgres:5432/')
-  await page.getByLabel('Интервал, с').fill('3')
-  await page.getByRole('button', { name: 'Сохранить' }).click()
+  await page.getByRole('button', { name: 'Додати монітор' }).click()
+  await page.getByLabel('Назва').fill(name)
+  await page.getByLabel('Адреса', { exact: true }).fill('http://postgres:5432/')
+  await page.getByLabel('Інтервал, с').fill('3')
+  await page.getByRole('button', { name: 'Зберегти' }).click()
   const row = page.getByRole('row', { name: new RegExp(name) })
-  await expect(row).toContainText('Внутренние адреса запрещены', { timeout: 15_000 })
+  await expect(row).toContainText('Внутрішні адреси заборонені', { timeout: 15_000 })
 
-  await row.getByRole('button', { name: 'Изменить' }).click()
-  await page.getByRole('button', { name: 'Удалить' }).click()
-  await page.getByRole('button', { name: 'Точно удалить?' }).click()
+  await row.getByRole('button', { name: 'Змінити' }).click()
+  await page.getByRole('button', { name: 'Видалити' }).click()
+  await page.getByRole('button', { name: 'Точно видалити?' }).click()
   await expect(row).toHaveCount(0)
 
   await page.getByRole('link', { name: 'Оплата' }).click()
-  await expect(page.getByText('бюджет ошибок')).toBeVisible()
+  await expect(page.getByText('бюджет помилок')).toBeVisible()
   await expect(page.getByRole('img', { name: /прогноз/ })).toBeVisible()
   expect(errors).toEqual([])
 })
@@ -60,8 +60,8 @@ test('an incident reaches a webhook; internal addresses and other roles do not',
   expect(login.status()).toBe(200)
   await page.goto('/admin/webhooks')
   const add = async (url: string) => {
-    await page.getByLabel('Адрес').fill(url)
-    await page.getByRole('button', { name: 'Добавить' }).click()
+    await page.getByLabel('Адреса').fill(url)
+    await page.getByRole('button', { name: 'Додати' }).click()
     await expect(page.locator('code')).toHaveText(/^whsec_/)
     return page.getByRole('region', { name: url })
   }
@@ -69,10 +69,10 @@ test('an incident reaches a webhook; internal addresses and other roles do not',
   const good = await add(`http://demo-target:8081/hook?${mark}`)
   const bad = await add(`http://postgres:5432/?${mark}`)
   try {
-    await good.getByRole('button', { name: 'Проверить' }).click()
-    await expect(good.getByRole('row', { name: /Проверка/ })).toContainText('Доставлено', { timeout: 10_000 })
-    await bad.getByRole('button', { name: 'Проверить' }).click()
-    await expect(bad.getByRole('row', { name: /Проверка/ })).toContainText('Внутренние адреса запрещены, повторим в', { timeout: 10_000 })
+    await good.getByRole('button', { name: 'Перевірити' }).click()
+    await expect(good.getByRole('row', { name: /Перевірка/ })).toContainText('Доставлено', { timeout: 10_000 })
+    await bad.getByRole('button', { name: 'Перевірити' }).click()
+    await expect(bad.getByRole('row', { name: /Перевірка/ })).toContainText('Внутрішні адреси заборонені, повторимо о', { timeout: 10_000 })
 
     const monitors: { id: number; name: string }[] = await (await page.request.get('/api/monitors')).json()
     const { id } = monitors.find((m) => m.name === 'Оплата')!
@@ -80,10 +80,10 @@ test('an incident reaches a webhook; internal addresses and other roles do not',
     const active = async () => (await (await page.request.get(`/api/incidents?status=active&monitor=${id}`)).json()).length
     await expect.poll(active, { timeout: 70_000 }).toBe(0)
     await page.request.post('/api/public/chaos', { data: { monitorId: id, mode: 'errors' } })
-    await expect(good.getByRole('row', { name: /Инцидент открыт/ })).toContainText('Доставлено', { timeout: 30_000 })
+    await expect(good.getByRole('row', { name: /Інцидент відкрито/ })).toContainText('Доставлено', { timeout: 30_000 })
     await page.setViewportSize({ width: 320, height: 640 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-    expect((await good.getByRole('checkbox', { name: 'Включён' }).boundingBox())!.width).toBeGreaterThan(15)
+    expect((await good.getByRole('checkbox', { name: 'Увімкнено' }).boundingBox())!.width).toBeGreaterThan(15)
     await page.reload()
     await expect(page.locator('code')).toHaveCount(0) // the secret is shown once
     expect(await (await page.request.get('/api/webhooks')).text()).not.toContain('whsec_')
@@ -147,7 +147,7 @@ for (const [width, height] of [[320, 640], [390, 844], [844, 390], [768, 1024], 
     for (const path of ['/', '/status', '/services/1', '/admin/monitors', '/admin/incidents']) {
       await page.goto(path)
       await expect(page.getByRole('heading').first()).toBeVisible()
-      if (path.startsWith('/admin')) await expect(page.getByText('Загружаем…')).toHaveCount(0)
+      if (path.startsWith('/admin')) await expect(page.getByText('Завантажуємо…')).toHaveCount(0)
       const { extra, hidden } = await page.evaluate(() => ({
         extra: document.documentElement.scrollWidth - innerWidth,
         hidden: [...document.querySelectorAll('.scroll')].filter((s) => s.scrollWidth > s.clientWidth + 1).length,
@@ -156,9 +156,9 @@ for (const [width, height] of [[320, 640], [390, 844], [844, 390], [768, 1024], 
       expect(hidden, `${path} hides a part of a table`).toBe(0)
     }
     await page.goto('/')
-    await expect(page.getByRole('button', { name: 'Уронить' })).toBeEnabled()
+    await expect(page.getByRole('button', { name: 'Покласти' })).toBeEnabled()
     await expect(page.getByRole('link', { name: 'Статус' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Уронить' })).toBeInViewport()
+    await expect(page.getByRole('button', { name: 'Покласти' })).toBeInViewport()
   })
 }
 
@@ -168,13 +168,13 @@ test('theme choice is kept and shared with the admin', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' })
   await page.goto('/')
   const light = await background()
-  await page.getByRole('button', { name: 'Включить тёмную тему' }).click()
+  await page.getByRole('button', { name: 'Увімкнути темну тему' }).click()
   const dark = await background()
   expect(dark).not.toBe(light)
   await page.reload()
   expect(await background()).toBe(dark)
-  await page.getByRole('button', { name: 'Открыть админку' }).click()
-  await page.getByRole('switch', { name: 'Тёмная тема' }).click()
+  await page.getByRole('button', { name: 'Відкрити адмінку' }).click()
+  await page.getByRole('switch', { name: 'Темна тема' }).click()
   await page.goto('/')
   expect(await background()).toBe(light)
   expect(errors).toEqual([])

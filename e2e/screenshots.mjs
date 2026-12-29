@@ -26,21 +26,21 @@ const recorder = (async () => {
   }
 })()
 await page.waitForTimeout(1500)
-await page.getByRole('button', { name: 'Уронить' }).click()
-await page.getByText('Сбой найден').waitFor({ timeout: 25_000 })
+await page.getByRole('button', { name: 'Покласти' }).click()
+await page.getByText('Збій знайдено').waitFor({ timeout: 25_000 })
 await page.waitForTimeout(3500)
 recording = false
 await recorder
 await shot('alarm')
 await page.locator('#inside').screenshot({ path: `${out}crew.png` })
 
-await page.getByRole('button', { name: 'Открыть админку' }).click()
+await page.getByRole('button', { name: 'Відкрити адмінку' }).click()
 await page.waitForURL('**/admin/monitors')
 await page.waitForTimeout(1500)
 await shot('admin')
 await page.goto(`${base}/admin/incidents`)
-await page.getByRole('button', { name: 'Взять в работу' }).first().click()
-await page.getByRole('button', { name: 'История' }).first().click()
+await page.getByRole('button', { name: 'Взяти в роботу' }).first().click()
+await page.getByRole('button', { name: 'Історія' }).first().click()
 await page.waitForTimeout(800)
 await shot('incidents')
 await page.goto(`${base}/admin/monitors/3`)

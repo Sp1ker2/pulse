@@ -152,7 +152,7 @@ describe('server', () => {
     const run = (seconds: number) => { for (let i = 0; i < seconds * 10; i++) { clock.now += 100; server.tick() } }
     return { server, clock, events, call, run, closed: () => closed, incidents: () => events.filter((e) => e.type === 'incident').map((e) => (e.data as { status: string }).status) }
   }
-  const input = (over = {}) => ({ name: 'Мой сайт', url: 'https://example.org/', method: 'GET', intervalS: 3, timeoutMs: 5000, expectedStatus: 200, regions: ['fra', 'nyc'], enabled: true, isPublic: false, ...over })
+  const input = (over = {}) => ({ name: 'Мій сайт', url: 'https://example.org/', method: 'GET', intervalS: 3, timeoutMs: 5000, expectedStatus: 200, regions: ['fra', 'nyc'], enabled: true, isPublic: false, ...over })
 
   it('starts with a day of history and a past outage', async () => {
     const { call } = open()
@@ -162,6 +162,15 @@ describe('server', () => {
     expect(list.map((m: any) => m.uptime < 100)).toEqual([false, false, false, true, false, true])
     expect((await call('GET', '/public/incidents')).body).toHaveLength(2)
     expect((await call('GET', `/public/monitors/${list[0].id}/series?range=24h`)).body.length).toBeGreaterThan(140)
+  })
+
+  it('gives new names to the demo services of an old save, but not to those renamed by hand', async () => {
+    const old = structuredClone(past)
+    const [first, second] = old.state.monitors
+    first!.name = old.state.audit.find((e) => e.entity === 'monitor' && e.entityId === first!.id)!.details['name'] = 'Old'
+    second!.name = 'Mine'
+    const { body } = await open(old).call('GET', '/public/overview')
+    expect(body.slice(0, 2).map((m: any) => m.name)).toEqual(['Оплата', 'Mine'])
   })
 
   it('finds a broken service, tells everybody and closes the incident', async () => {
@@ -214,7 +223,7 @@ describe('server', () => {
   it('checks a monitor of the visitor and hides it from guests', async () => {
     const p = open()
     await p.call('POST', '/auth/demo')
-    for (const [bad, message] of [[{ name: ' ' }, 'Название'], [{ url: 'ftp://a.b' }, 'http'], [{ intervalS: 1 }, 'Интервал'], [{ regions: [] }, 'регион']] as const) {
+    for (const [bad, message] of [[{ name: ' ' }, 'Назва'], [{ url: 'ftp://a.b' }, 'http'], [{ intervalS: 1 }, 'Інтервал'], [{ regions: [] }, 'регіон']] as const) {
       const answer = await p.call('POST', '/monitors', input(bad))
       expect(answer.status).toBe(422)
       expect(answer.body.error.message).toContain(message)

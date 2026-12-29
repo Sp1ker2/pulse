@@ -5,13 +5,13 @@ defineProps<{ incidents: Incident[] }>()
 </script>
 
 <template>
-  <p v-if="!incidents.length">Инцидентов пока не было. Его можно устроить <RouterLink to="/">на главной</RouterLink>.</p>
+  <p v-if="!incidents.length">Інцидентів поки не було. Влаштувати збій можна <RouterLink to="/">на головній</RouterLink>.</p>
   <ul v-else>
     <li v-for="i in incidents" :key="i.id">
-      <span class="state" :class="i.status === 'resolved' ? 'up' : 'down'">{{ i.status === 'resolved' ? 'Закрыт' : 'Идёт сейчас' }}</span>
+      <span class="state" :class="i.status === 'resolved' ? 'up' : 'down'">{{ i.status === 'resolved' ? 'Закрито' : 'Триває зараз' }}</span>
       <div>
         <strong>{{ i.monitorName }} {{ incidentText(i) }}</strong>
-        <p>{{ dateTime(i.openedAt) }}, длительность {{ duration(i.openedAt, i.resolvedAt) }}. Первыми заметили: {{ i.regions.map(city).join(', ') }}</p>
+        <p>{{ dateTime(i.openedAt) }}, тривалість {{ duration(i.openedAt, i.resolvedAt) }}. Першими помітили: {{ i.regions.map(city).join(', ') }}</p>
       </div>
     </li>
   </ul>

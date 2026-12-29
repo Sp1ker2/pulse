@@ -22,6 +22,6 @@ add() {
 EOF
   echo "$2: added"
 }
-add orders "Квартал: заказы"
-add payments "Квартал: платежи"
+add orders "Квартал: замовлення"
+add payments "Квартал: платежі"
 add dispatcher "Квартал: диспетчер"

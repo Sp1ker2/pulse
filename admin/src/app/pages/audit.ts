@@ -4,27 +4,27 @@ import { Api } from '../core/api';
 import { actorName, AuditEntry, errorText } from '../core/models';
 
 const ACTIONS: Record<string, string> = {
-  'create monitor': 'Создал монитор', 'update monitor': 'Изменил монитор', 'delete monitor': 'Удалил монитор',
-  'create user': 'Создал пользователя', 'set_role user': 'Сменил роль',
-  'create webhook': 'Добавил вебхук', 'delete webhook': 'Удалил вебхук', 'enable webhook': 'Включил вебхук', 'disable webhook': 'Выключил вебхук',
-  'acknowledged incident': 'Взял инцидент в работу', 'resolved incident': 'Закрыл инцидент',
+  'create monitor': 'Створено монітор', 'update monitor': 'Змінено монітор', 'delete monitor': 'Видалено монітор',
+  'create user': 'Створено користувача', 'set_role user': 'Змінено роль',
+  'create webhook': 'Додано вебхук', 'delete webhook': 'Видалено вебхук', 'enable webhook': 'Увімкнено вебхук', 'disable webhook': 'Вимкнено вебхук',
+  'acknowledged incident': 'Взято інцидент у роботу', 'resolved incident': 'Закрито інцидент',
 };
 
 @Component({
   selector: 'app-audit',
   imports: [DatePipe],
   template: `
-    <div class="head"><h1>Журнал действий</h1></div>
+    <div class="head"><h1>Журнал дій</h1></div>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     <div class="scroll"><table class="cards">
-      <thead><tr><th>Когда</th><th>Кто</th><th>Действие</th><th>Подробности</th></tr></thead>
+      <thead><tr><th>Коли</th><th>Хто</th><th>Дія</th><th>Подробиці</th></tr></thead>
       <tbody>
         @for (e of entries(); track e.id) {
-          <tr><td data-label="Когда">{{ e.at | date: 'd MMM, HH:mm:ss' }}</td><td data-label="Кто">{{ actor(e.actor) }}</td><td>{{ action(e) }}</td><td class="muted">{{ details(e) }}</td></tr>
+          <tr><td data-label="Коли">{{ e.at | date: 'd MMM, HH:mm:ss' }}</td><td data-label="Хто">{{ actor(e.actor) }}</td><td>{{ action(e) }}</td><td class="muted">{{ details(e) }}</td></tr>
         }
       </tbody>
     </table></div>
-    @if (more()) { <button class="btn" style="margin-top: 20px" (click)="load()">Показать более старые</button> }
+    @if (more()) { <button class="btn" style="margin-top: 20px" (click)="load()">Показати старіші</button> }
   `,
 })
 export class Audit {

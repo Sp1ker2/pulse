@@ -69,7 +69,7 @@ function move(e: PointerEvent) {
 <template>
   <div>
   <div ref="box" class="chart" :style="{ height: `${height}px` }" @pointermove="move" @pointerleave="hover = null">
-    <svg v-if="view" :width="width" :height="height" role="img" aria-label="График задержки">
+    <svg v-if="view" :width="width" :height="height" role="img" aria-label="Графік затримки">
       <rect v-for="s in view.spans" :key="s.id" class="span" :x="view.x(s.a)" :y="pad.top" :width="Math.max(2, view.x(s.b) - view.x(s.a))" :height="height - pad.top - pad.bottom" />
       <g v-for="g in view.grid" :key="g">
         <line class="grid" :x1="pad.left" :x2="width - pad.right" :y1="view.y(g)" :y2="view.y(g)" />
@@ -81,15 +81,15 @@ function move(e: PointerEvent) {
       <rect v-for="p in view.errors" :key="p.t" class="fail" :x="view.x(p.t) - 1.5" :y="height - pad.bottom - 14" width="3" height="14" />
       <line v-if="tip" class="cursor" :x1="view.x(tip.t)" :x2="view.x(tip.t)" :y1="pad.top" :y2="height - pad.bottom" />
     </svg>
-    <p v-else class="empty">Собираем данные…</p>
+    <p v-else class="empty">Збираємо дані…</p>
     <div v-if="tip && view" class="tip num" :style="{ left: `${Math.min(Math.max(view.x(tip.t), 90), width - 90)}px` }">
       <b>{{ time(tip.at) }}</b>
-      <span>Обычно: {{ tip.p50 === null ? 'нет ответа' : ms(tip.p50) }}</span>
-      <span>Худшие 5%: {{ tip.p95 === null ? 'нет ответа' : ms(tip.p95) }}</span>
-      <span v-if="tip.errors">Ошибок: {{ tip.errors }} из {{ tip.total }}</span>
+      <span>Зазвичай: {{ tip.p50 === null ? 'немає відповіді' : ms(tip.p50) }}</span>
+      <span>Найгірші 5%: {{ tip.p95 === null ? 'немає відповіді' : ms(tip.p95) }}</span>
+      <span v-if="tip.errors">Помилок: {{ tip.errors }} із {{ tip.total }}</span>
     </div>
   </div>
-  <p class="key"><span class="k50">Медиана, мс</span><span class="k95">95-й перцентиль</span><span class="kin">Инцидент</span><span class="kf">Ошибки</span></p>
+  <p class="key"><span class="k50">Медіана, мс</span><span class="k95">95-й перцентиль</span><span class="kin">Інцидент</span><span class="kf">Помилки</span></p>
   </div>
 </template>
 

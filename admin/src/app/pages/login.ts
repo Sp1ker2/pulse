@@ -12,13 +12,13 @@ import { Session } from '../core/session';
   template: `
     <main>
       <a href="../">Pulse</a>
-      <h1>Вход в админку</h1>
-      <button class="btn main" type="button" [disabled]="busy()" (click)="enter(api.demo())">Войти без регистрации</button>
+      <h1>Вхід до адмінки</h1>
+      <button class="btn main" type="button" [disabled]="busy()" (click)="enter(api.demo())">Увійти без реєстрації</button>
       <p class="muted">{{ about }}</p>
       <form [formGroup]="form" (ngSubmit)="submit()">
-        <label>Почта <input id="email" type="email" formControlName="email" autocomplete="username" /></label>
+        <label>Пошта <input id="email" type="email" formControlName="email" autocomplete="username" /></label>
         <label>Пароль <input id="password" type="password" formControlName="password" autocomplete="current-password" /></label>
-        <button class="btn" [disabled]="busy() || form.invalid">Войти с паролем</button>
+        <button class="btn" [disabled]="busy() || form.invalid">Увійти з паролем</button>
       </form>
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     </main>
@@ -33,8 +33,8 @@ import { Session } from '../core/session';
 })
 export class Login {
   protected readonly about = BROWSER_BUILD
-    ? 'Демо-доступ администратора. Всё, что вы измените, останется только в этом браузере.'
-    : 'Демо-доступ с ролью редактора: можно добавлять свои мониторы и вести инциденты.';
+    ? 'Демо-доступ адміністратора. Усе, що ви зміните, залишиться тільки в цьому браузері.'
+    : 'Демо-доступ із роллю редактора: можна додавати свої монітори та вести інциденти.';
   protected api = inject(Api);
   private session = inject(Session);
   private router = inject(Router);

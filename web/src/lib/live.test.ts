@@ -56,6 +56,6 @@ describe('live store', () => {
 
 describe('format', () => {
   it('never rounds availability up to 100%', () => expect(percent(99.996)).toBe('99,99%'))
-  it('formats duration', () => expect(duration('2026-01-01T00:00:00Z', '2026-01-01T01:02:03Z')).toBe('1 ч 2 мин'))
+  it('formats duration', () => expect(duration('2026-01-01T00:00:00Z', '2026-01-01T01:02:03Z')).toBe('1 год 2 хв'))
   it('finds median', () => expect([median([3, 1, 2]), median([4, 1, 2, 3]), median([])]).toEqual([2, 2.5, null]))
 })

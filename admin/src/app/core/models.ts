@@ -30,21 +30,21 @@ export interface Forecast {
 export type LiveMessage = { type: 'check'; data: Check } | { type: 'incident'; data: Incident };
 
 export const REGIONS: Record<string, string> = {
-  fra: 'Франкфурт', nyc: 'Нью-Йорк', sfo: 'Сан-Франциско', gru: 'Сан-Паулу', sgp: 'Сингапур', syd: 'Сидней',
+  fra: 'Франкфурт', nyc: 'Нью-Йорк', sfo: 'Сан-Франциско', gru: 'Сан-Паулу', sgp: 'Сінгапур', syd: 'Сідней',
 };
 export const STATES: Record<MonitorState, string> = {
-  up: 'Работает', degraded: 'Замедлен', down: 'Недоступен', paused: 'На паузе', pending: 'Ждёт проверки',
+  up: 'Працює', degraded: 'Сповільнений', down: 'Недоступний', paused: 'На паузі', pending: 'Чекає на перевірку',
 };
-export const STATUSES: Record<IncidentStatus, string> = { open: 'Открыт', acknowledged: 'В работе', resolved: 'Закрыт' };
-export const ROLES: Record<Role, string> = { viewer: 'Наблюдатель', editor: 'Редактор', admin: 'Администратор' };
+export const STATUSES: Record<IncidentStatus, string> = { open: 'Відкрито', acknowledged: 'В роботі', resolved: 'Закрито' };
+export const ROLES: Record<Role, string> = { viewer: 'Спостерігач', editor: 'Редактор', admin: 'Адміністратор' };
 
 export const actorName = (actor: string) => (actor === 'detector' ? 'Детектор' : actor === 'system' ? 'Система' : actor);
 
 export function duration(from: string, to: string | null, now = Date.now()): string {
   const s = Math.max(0, Math.round(((to ? Date.parse(to) : now) - Date.parse(from)) / 1000));
   if (s < 60) return `${s} с`;
-  if (s < 3600) return `${Math.floor(s / 60)} мин ${s % 60} с`;
-  return `${Math.floor(s / 3600)} ч ${Math.floor((s % 3600) / 60)} мин`;
+  if (s < 3600) return `${Math.floor(s / 60)} хв ${s % 60} с`;
+  return `${Math.floor(s / 3600)} год ${Math.floor((s % 3600) / 60)} хв`;
 }
 export function median(values: number[]): number | null {
   if (!values.length) return null;
@@ -55,11 +55,11 @@ export function median(values: number[]): number | null {
 /** Why a request of the core to somebody's address has failed. */
 export function checkFailure(error: string): string {
   const reasons: Record<string, string> = {
-    timeout: 'Не ответил вовремя', 'dns error': 'Домен не найден', 'connection failed': 'Нет соединения',
-    'address not allowed': 'Внутренние адреса запрещены',
+    timeout: 'Не відповів вчасно', 'dns error': 'Домен не знайдено', 'connection failed': 'Немає з’єднання',
+    'address not allowed': 'Внутрішні адреси заборонені',
   };
-  return reasons[error] ?? error.replace('status ', 'Код ответа ');
+  return reasons[error] ?? error.replace('status ', 'Код відповіді ');
 }
 /** Text for the user from an HTTP error. */
 export const errorText = (e: unknown) =>
-  (e as { error?: { error?: { message?: string } } }).error?.error?.message ?? 'Сервер недоступен, попробуйте ещё раз';
+  (e as { error?: { error?: { message?: string } } }).error?.error?.message ?? 'Сервер недоступний, спробуйте ще раз';

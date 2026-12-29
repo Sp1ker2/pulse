@@ -21,10 +21,10 @@ export function merged(list: Incident[], incoming: Incident, filter: string): In
   imports: [DatePipe, DecimalPipe],
   template: `
     <div class="head">
-      <h1>Инциденты</h1>
+      <h1>Інциденти</h1>
       <div class="tools">
         <select id="status" aria-label="Статус" [value]="filter()" (change)="filter.set($any($event.target).value)">
-          <option value="">Все</option><option value="active">Активные</option><option value="resolved">Закрытые</option>
+          <option value="">Усі</option><option value="active">Активні</option><option value="resolved">Закриті</option>
         </select>
       </div>
     </div>
@@ -32,22 +32,22 @@ export function merged(list: Incident[], incoming: Incident, filter: string): In
 
     <div class="scroll">
       <table class="cards">
-        <thead><tr><th>Статус</th><th>Что случилось</th><th>Начало</th><th>Длительность</th><th></th></tr></thead>
+        <thead><tr><th>Статус</th><th>Що сталося</th><th>Початок</th><th>Тривалість</th><th></th></tr></thead>
         <tbody>
           @for (i of incidents(); track i.id) {
             <tr>
               <td><span class="state {{ i.status }}">{{ statuses[i.status] }}</span></td>
               <td>
                 <strong>{{ i.monitorName }}</strong>
-                @if (i.kind === 'down') { не отвечает } @else { отвечает за {{ i.value | number: '1.0-0' }} мс вместо {{ i.baseline | number: '1.0-0' }} }
+                @if (i.kind === 'down') { не відповідає } @else { відповідає за {{ i.value | number: '1.0-0' }} мс замість {{ i.baseline | number: '1.0-0' }} }
                 <div class="muted">{{ cities(i) }}</div>
               </td>
-              <td data-label="Начало">{{ i.openedAt | date: 'd MMM, HH:mm:ss' }}</td>
-              <td data-label="Длительность">{{ length(i) }}</td>
+              <td data-label="Початок">{{ i.openedAt | date: 'd MMM, HH:mm:ss' }}</td>
+              <td data-label="Тривалість">{{ length(i) }}</td>
               <td class="r actions">
-                @if (session.canEdit() && i.status === 'open') { <button class="btn main" (click)="act(i, 'ack')">Взять в работу</button> }
-                @if (session.canEdit() && i.status !== 'resolved') { <button class="btn" (click)="act(i, 'resolve')">Закрыть</button> }
-                <button class="btn" [attr.aria-expanded]="openId() === i.id" (click)="toggle(i.id)">История</button>
+                @if (session.canEdit() && i.status === 'open') { <button class="btn main" (click)="act(i, 'ack')">Взяти в роботу</button> }
+                @if (session.canEdit() && i.status !== 'resolved') { <button class="btn" (click)="act(i, 'resolve')">Закрити</button> }
+                <button class="btn" [attr.aria-expanded]="openId() === i.id" (click)="toggle(i.id)">Історія</button>
               </td>
             </tr>
             @if (openId() === i.id) {
@@ -55,11 +55,11 @@ export function merged(list: Incident[], incoming: Incident, filter: string): In
                 @for (e of events(); track $index) { <li><b>{{ statuses[e.status] }}</b> {{ e.at | date: 'HH:mm:ss' }}, {{ actor(e.actor) }}</li> }
               </ol></td></tr>
             }
-          } @empty { <tr><td colspan="5">{{ loaded() ? 'Инцидентов нет.' : 'Загружаем…' }}</td></tr> }
+          } @empty { <tr><td colspan="5">{{ loaded() ? 'Інцидентів немає.' : 'Завантажуємо…' }}</td></tr> }
         </tbody>
       </table>
     </div>
-    @if (more()) { <button class="btn older" (click)="older()">Показать более старые</button> }
+    @if (more()) { <button class="btn older" (click)="older()">Показати старіші</button> }
   `,
   styles: `
     .actions { white-space: nowrap; } .actions .btn + .btn { margin-left: 8px; }

@@ -15,19 +15,19 @@ import { ThemeSwitch } from './theme-switch';
     <aside [class.alarm]="active() > 0">
       <a class="logo" href="../">Pulse</a>
       <nav>
-        <a routerLink="/monitors" routerLinkActive="on">Мониторы</a>
-        <a routerLink="/incidents" routerLinkActive="on">Инциденты @if (active()) { <b>{{ active() }}</b> }</a>
+        <a routerLink="/monitors" routerLinkActive="on">Монітори</a>
+        <a routerLink="/incidents" routerLinkActive="on">Інциденти @if (active()) { <b>{{ active() }}</b> }</a>
         @if (session.isAdmin()) {
           <a routerLink="/webhooks" routerLinkActive="on">Вебхуки</a>
-          <a routerLink="/users" routerLinkActive="on">Пользователи</a>
+          <a routerLink="/users" routerLinkActive="on">Користувачі</a>
           <a routerLink="/audit" routerLinkActive="on">Журнал</a>
         }
       </nav>
       <div class="who">
-        <span>{{ live.connected() ? 'Живые данные' : 'Переподключаемся…' }}</span>
+        <span>{{ live.connected() ? 'Живі дані' : 'Перепідключаємося…' }}</span>
         <strong>{{ session.user()?.email }}</strong>
         <span>{{ role() }}</span>
-        <div class="tools"><button class="btn" (click)="logout()">Выйти</button><app-theme-switch /></div>
+        <div class="tools"><button class="btn" (click)="logout()">Вийти</button><app-theme-switch /></div>
       </div>
     </aside>
     <main><router-outlet /></main>

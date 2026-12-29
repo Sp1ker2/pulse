@@ -30,42 +30,42 @@ onUnmounted(() => clearTimeout(timer))
 <template>
   <header class="top" :class="{ alarm: live.alarm }">
     <div class="wrap row">
-      <RouterLink to="/" class="logo" aria-label="Pulse, на главную">
+      <RouterLink to="/" class="logo" aria-label="Pulse, на головну">
         <svg viewBox="0 0 34 20" width="38" aria-hidden="true"><path d="M1 11h7l4-9 6 16 4-7h11" /></svg>Pulse
       </RouterLink>
       <nav>
-        <RouterLink to="/#services">Сервисы</RouterLink>
-        <RouterLink to="/#inside">Как устроено</RouterLink>
+        <RouterLink to="/#services">Сервіси</RouterLink>
+        <RouterLink to="/#inside">Як влаштовано</RouterLink>
         <RouterLink to="/status">Статус</RouterLink>
       </nav>
-      <button class="theme" :aria-label="dark ? 'Включить светлую тему' : 'Включить тёмную тему'" @click="toggleTheme">
+      <button class="theme" :aria-label="dark ? 'Увімкнути світлу тему' : 'Увімкнути темну тему'" @click="toggleTheme">
         <svg viewBox="0 0 24 24" width="24" aria-hidden="true">
           <g v-if="dark"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300 19 19M19 5l-1.700 1.700M6.700 17.300 5 19" /></g>
           <path v-else d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z" />
         </svg>
       </button>
-      <button class="btn" @click="openAdmin">Открыть админку</button>
+      <button class="btn" @click="openAdmin">Відкрити адмінку</button>
     </div>
     <p v-if="loginError" class="wrap error" role="alert">{{ loginError }}</p>
-    <p v-if="live.failed" class="wrap error" role="alert">Нет связи с сервером. Данные обновятся, когда она вернётся.</p>
+    <p v-if="live.failed" class="wrap error" role="alert">Немає зв’язку із сервером. Дані оновляться, коли він відновиться.</p>
   </header>
 
   <main><RouterView /></main>
 
   <footer>
     <div class="wrap row">
-      <span>Pulse. Учебный проект: Go, Python, Vue, Angular</span>
-      <span class="num">{{ live.connected ? 'Данные приходят в реальном времени' : 'Переподключаемся…' }}</span>
+      <span>Pulse. Навчальний проєкт: Go, Python, Vue, Angular</span>
+      <span class="num">{{ live.connected ? 'Дані надходять у реальному часі' : 'Перепідключаємося…' }}</span>
     </div>
   </footer>
 
   <Transition name="toast">
     <div v-if="live.toast" class="toast" :class="{ ok: live.toast.status === 'resolved' }" role="status">
       <div>
-        <strong>{{ live.toast.status === 'resolved' ? 'Инцидент закрыт' : 'Новый инцидент' }}</strong>
-        <span>{{ live.toast.monitorName }} {{ live.toast.status === 'resolved' ? 'снова в норме' : incidentText(live.toast) }}</span>
+        <strong>{{ live.toast.status === 'resolved' ? 'Інцидент закрито' : 'Новий інцидент' }}</strong>
+        <span>{{ live.toast.monitorName }} {{ live.toast.status === 'resolved' ? 'знову в нормі' : incidentText(live.toast) }}</span>
       </div>
-      <button aria-label="Закрыть уведомление" @click="live.toast = null">×</button>
+      <button aria-label="Закрити сповіщення" @click="live.toast = null">×</button>
     </div>
   </Transition>
 </template>

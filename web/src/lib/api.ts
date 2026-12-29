@@ -44,7 +44,7 @@ export interface Point {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, { headers: { 'Content-Type': 'application/json' }, ...init })
   const body = await res.json().catch(() => null)
-  if (!res.ok) throw new Error(body?.error?.message ?? 'Сервер недоступен, попробуйте ещё раз')
+  if (!res.ok) throw new Error(body?.error?.message ?? 'Сервер недоступний, спробуйте ще раз')
   return body as T
 }
 

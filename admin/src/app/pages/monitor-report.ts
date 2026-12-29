@@ -11,30 +11,30 @@ const W = 900, H = 260, L = 50, B = 26;
   selector: 'app-monitor-report',
   imports: [DecimalPipe, RouterLink],
   template: `
-    <a routerLink="/monitors">Все мониторы</a>
-    <h1>{{ monitor()?.name ?? 'Отчёт' }}</h1>
+    <a routerLink="/monitors">Усі монітори</a>
+    <h1>{{ monitor()?.name ?? 'Звіт' }}</h1>
 
     @if (report.error()) { <p class="error">{{ text(report.error()) }}</p> }
     @if (report.hasValue()) {
       @let r = report.value()!;
       <div class="figures">
-        <div class="main"><b>{{ r.uptime | number: '1.0-3' }}%</b><span>доступность за сутки, проверок: {{ r.checks | number }}</span></div>
+        <div class="main"><b>{{ r.uptime | number: '1.0-3' }}%</b><span>доступність за добу, перевірок: {{ r.checks | number }}</span></div>
         <div [class.bad]="r.errorBudget < 0">
-          <b>{{ r.errorBudget < 0 ? 'Исчерпан' : (r.errorBudget | number: '1.0-0') + '%' }}</b>
-          <span>бюджет ошибок при цели 99,9%</span>
+          <b>{{ r.errorBudget < 0 ? 'Вичерпано' : (r.errorBudget | number: '1.0-0') + '%' }}</b>
+          <span>бюджет помилок за цілі 99,9%</span>
         </div>
-        <div><b>{{ r.incidents }}</b><span>инцидентов{{ r.mttrSeconds === null ? '' : ', в среднем ' + (r.mttrSeconds | number: '1.0-0') + ' с до закрытия' }}</span></div>
+        <div><b>{{ r.incidents }}</b><span>кількість інцидентів{{ r.mttrSeconds === null ? '' : ', у середньому ' + (r.mttrSeconds | number: '1.0-0') + ' с до закриття' }}</span></div>
       </div>
 
       <div class="cols">
         <section>
-          <h2>Задержка</h2>
-          @for (p of [['Обычно (p50)', r.p50], ['p95', r.p95], ['p99', r.p99]]; track p[0]) {
+          <h2>Затримка</h2>
+          @for (p of [['Зазвичай (p50)', r.p50], ['p95', r.p95], ['p99', r.p99]]; track p[0]) {
             <div class="line"><span>{{ p[0] }}</span><i [style.width.%]="share(p[1], r.p99)"></i><b>{{ $any(p[1]) | number: '1.0-0' }} мс</b></div>
           }
         </section>
         <section>
-          <h2>По регионам, p50</h2>
+          <h2>За регіонами, p50</h2>
           @for (g of r.regions; track g.region) {
             <div class="line"><span>{{ regions[g.region] }}</span><i [style.width.%]="share(g.p50, slowest())"></i><b>{{ g.p50 | number: '1.0-0' }} мс</b></div>
           }
@@ -42,19 +42,19 @@ const W = 900, H = 260, L = 50, B = 26;
       </div>
     }
 
-    <h2>Прогноз задержки на 15 минут</h2>
+    <h2>Прогноз затримки на 15 хвилин</h2>
     @if (chart(); as c) {
       <div class="scroll">
-        <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" aria-label="Задержка за час и прогноз">
+        <svg [attr.viewBox]="'0 0 ' + w + ' ' + h" role="img" aria-label="Затримка за годину та прогноз">
           @for (g of c.grid; track g.v) {
             <line [attr.x1]="l" [attr.x2]="w" [attr.y1]="g.y" [attr.y2]="g.y" /><text x="0" [attr.y]="g.y + 4">{{ g.v }}</text>
           }
           <path class="band" [attr.d]="c.band" /><path class="hist" [attr.d]="c.history" /><path class="next" [attr.d]="c.forecast" />
-          <text [attr.x]="c.split" [attr.y]="h - 4" text-anchor="middle">сейчас</text>
+          <text [attr.x]="c.split" [attr.y]="h - 4" text-anchor="middle">зараз</text>
         </svg>
       </div>
-      <p class="muted">Медиана за минуту, мс. Красным показан прогноз по методу Хольта с затухающим трендом, фоном — интервал 95%.</p>
-    } @else { <p class="muted">{{ forecast.error() ? text(forecast.error()) : 'Считаем…' }}</p> }
+      <p class="muted">Медіана за хвилину, мс. Червоним показано прогноз за методом Холта із загасаючим трендом, тлом — інтервал 95%.</p>
+    } @else { <p class="muted">{{ forecast.error() ? text(forecast.error()) : 'Рахуємо…' }}</p> }
   `,
   styles: `
     h1 { margin: 14px 0 26px; } h2 { margin: 44px 0 16px; }

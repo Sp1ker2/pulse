@@ -7,15 +7,15 @@ import { Api } from '../core/api';
 import { checkFailure, Delivery, errorText, Webhook } from '../core/models';
 
 const TYPES: Record<string, string> = {
-  test: 'Проверка', 'incident.open': 'Инцидент открыт', 'incident.acknowledged': 'Инцидент взят в работу', 'incident.resolved': 'Инцидент закрыт',
+  test: 'Перевірка', 'incident.open': 'Інцидент відкрито', 'incident.acknowledged': 'Інцидент взято в роботу', 'incident.resolved': 'Інцидент закрито',
 };
 const TEXT = BROWSER_BUILD
   ? {
-      about: 'Это показ без отправки: запросы не уходят, а ответы адресов придуманы. Чтобы увидеть повторы, добавьте https://example.com/503. Адрес https://example.com/410 попросит больше не писать.',
+      about: 'Це показ без надсилання: запити нікуди не йдуть, а відповіді адрес вигадані. Щоб побачити повтори, додайте https://example.com/503. Адреса https://example.com/410 попросить більше не писати.',
       delivered: 'Доставлено (показ)',
     }
   : {
-      about: 'Когда инцидент открывается или закрывается, Pulse отправляет POST-запрос на ваш адрес. Если адрес не отвечает, запрос повторяется в течение суток.',
+      about: 'Коли інцидент відкривається або закривається, Pulse надсилає POST-запит на вашу адресу. Якщо адреса не відповідає, запит повторюється протягом доби.',
       delivered: 'Доставлено',
     };
 type Row = Webhook & { deliveries: Delivery[] };
@@ -27,13 +27,13 @@ type Row = Webhook & { deliveries: Delivery[] };
     <div class="head"><h1>Вебхуки</h1></div>
     <p class="about">{{ about }}</p>
     <form [formGroup]="form" (ngSubmit)="create()">
-      <label>Адрес <input id="hook-url" type="url" formControlName="url" placeholder="https://example.com/hook" autocomplete="off" /></label>
-      <button class="btn main" [disabled]="form.invalid">Добавить</button>
+      <label>Адреса <input id="hook-url" type="url" formControlName="url" placeholder="https://example.com/hook" autocomplete="off" /></label>
+      <button class="btn main" [disabled]="form.invalid">Додати</button>
     </form>
     @if (secret(); as s) {
       <div class="secret" role="status">
-        <p><strong>Ключ подписи.</strong> Скопируйте его сейчас: больше он не появится. По нему ваш сервер проверит, что запрос прислал Pulse.</p>
-        <div><code>{{ s }}</code><button class="btn" (click)="copy(s)">{{ copied() ? 'Скопировано' : 'Копировать' }}</button></div>
+        <p><strong>Ключ підпису.</strong> Скопіюйте його зараз: більше він не з’явиться. За ним ваш сервер перевірить, що запит надіслав Pulse.</p>
+        <div><code>{{ s }}</code><button class="btn" (click)="copy(s)">{{ copied() ? 'Скопійовано' : 'Копіювати' }}</button></div>
       </div>
     }
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -43,29 +43,29 @@ type Row = Webhook & { deliveries: Delivery[] };
         <div class="top">
           <h2>{{ h.url }}</h2>
           <div class="tools">
-            <label class="check"><input type="checkbox" [checked]="h.enabled" (change)="run(api.enableWebhook(h.id, !h.enabled))" />Включён</label>
-            <button class="btn" [disabled]="!h.enabled" (click)="run(api.testWebhook(h.id))">Проверить</button>
-            <button class="btn" (click)="remove(h)">{{ confirming() === h.id ? 'Точно удалить?' : 'Удалить' }}</button>
+            <label class="check"><input type="checkbox" [checked]="h.enabled" (change)="run(api.enableWebhook(h.id, !h.enabled))" />Увімкнено</label>
+            <button class="btn" [disabled]="!h.enabled" (click)="run(api.testWebhook(h.id))">Перевірити</button>
+            <button class="btn" (click)="remove(h)">{{ confirming() === h.id ? 'Точно видалити?' : 'Видалити' }}</button>
           </div>
         </div>
         @if (h.deliveries.length) {
           <div class="scroll"><table class="cards">
-            <thead><tr><th>Когда</th><th>Событие</th><th>Доставка</th><th></th></tr></thead>
+            <thead><tr><th>Коли</th><th>Подія</th><th>Доставка</th><th></th></tr></thead>
             <tbody>
               @for (d of h.deliveries; track d.id) {
                 <tr>
-                  <td data-label="Когда">{{ d.createdAt | date: 'd MMM, HH:mm:ss' }}</td>
+                  <td data-label="Коли">{{ d.createdAt | date: 'd MMM, HH:mm:ss' }}</td>
                   <td>{{ types[d.type] ?? d.type }}</td>
                   <td><span class="state" [class.down]="d.status === 'failed'" [class.pending]="d.status === 'pending'">{{ status(d, h.enabled) }}</span>
-                    @if (d.error) { <div class="muted">{{ failure(d.error) }}@if (d.status === 'pending' && h.enabled) {, повторим в {{ d.nextAt | date: 'HH:mm:ss' }}}</div> }</td>
-                  <td class="r">@if (d.status === 'failed') { <button class="btn" (click)="run(api.retryDelivery(d.id))">Отправить снова</button> }</td>
+                    @if (d.error) { <div class="muted">{{ failure(d.error) }}@if (d.status === 'pending' && h.enabled) {, повторимо о {{ d.nextAt | date: 'HH:mm:ss' }}}</div> }</td>
+                  <td class="r">@if (d.status === 'failed') { <button class="btn" (click)="run(api.retryDelivery(d.id))">Надіслати ще раз</button> }</td>
                 </tr>
               }
             </tbody>
           </table></div>
-        } @else { <p class="muted">Пока ничего не отправляли. Нажмите «Проверить».</p> }
+        } @else { <p class="muted">Поки нічого не надсилали. Натисніть «Перевірити».</p> }
       </section>
-    } @empty { <p>{{ loaded() ? 'Адресов пока нет.' : 'Загружаем…' }}</p> }
+    } @empty { <p>{{ loaded() ? 'Адрес поки немає.' : 'Завантажуємо…' }}</p> }
   `,
   styles: `
     .about { max-width: 65ch; margin: -10px 0 22px; color: var(--soft); }
@@ -133,7 +133,7 @@ export class Webhooks {
   protected status(d: Delivery, enabled: boolean): string {
     if (d.status === 'delivered') return TEXT.delivered;
     if (d.status === 'failed') return 'Не доставлено';
-    if (!enabled) return 'Ждёт включения';
-    return d.error ? 'Ждёт повтора' : 'Отправляем';
+    if (!enabled) return 'Чекає на ввімкнення';
+    return d.error ? 'Чекає на повтор' : 'Надсилаємо';
   }
 }

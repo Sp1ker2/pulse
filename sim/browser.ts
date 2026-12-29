@@ -97,7 +97,7 @@ function note() {
   const p = document.createElement('p')
   p.className = 'note'
   const link = document.createElement('a')
-  Object.assign(link, { href: 'https://sp1ker2.github.io/', target: '_top', textContent: 'Все проекты' })
-  p.append('Работает в вашем браузере, без сервера', link)
+  Object.assign(link, { href: 'https://sp1ker2.github.io/', target: '_top', textContent: 'Усі проєкти' })
+  p.append('Працює у вашому браузері, без сервера', link)
   document.body.prepend(p)
 }

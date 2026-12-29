@@ -15,7 +15,7 @@ const incidents = computed(() => live.incidents.filter((i) => i.monitorId === id
 const regions = computed(() => [...(monitor.value?.latest ?? [])].sort((a, b) => a.latencyMs - b.latencyMs))
 const slowest = computed(() => Math.max(1, ...regions.value.map((r) => r.latencyMs)))
 
-const RANGES: [Range, string][] = [['15m', '15 минут'], ['1h', 'Час'], ['24h', 'Сутки']]
+const RANGES: [Range, string][] = [['15m', '15 хвилин'], ['1h', 'Година'], ['24h', 'Доба']]
 const range = ref<Range>('1h')
 const points = ref<Point[]>([])
 async function load() {
@@ -31,32 +31,32 @@ onUnmounted(() => clearInterval(timer))
 <template>
   <section v-if="monitor" class="head" :class="{ alarm: monitor.state === 'down' || monitor.state === 'degraded' }">
     <div class="wrap">
-      <RouterLink to="/#services">Все сервисы</RouterLink>
+      <RouterLink to="/#services">Усі сервіси</RouterLink>
       <h1>{{ monitor.name }}</h1>
-      <p>{{ STATE[monitor.state] }}. Доступность за сутки {{ percent(monitor.uptime) }}</p>
+      <p>{{ STATE[monitor.state] }}. Доступність за добу {{ percent(monitor.uptime) }}</p>
     </div>
   </section>
-  <section v-else class="head"><div class="wrap"><h1>{{ live.monitors.length ? 'Такого сервиса нет' : 'Загружаем…' }}</h1></div></section>
+  <section v-else class="head"><div class="wrap"><h1>{{ live.monitors.length ? 'Такого сервісу немає' : 'Завантажуємо…' }}</h1></div></section>
 
   <section v-if="monitor" class="band white">
     <div class="wrap">
       <div class="bar">
-        <h2>Скорость ответа</h2>
-        <div class="chips" role="group" aria-label="Период">
+        <h2>Швидкість відповіді</h2>
+        <div class="chips" role="group" aria-label="Період">
           <button v-for="[key, label] in RANGES" :key="key" class="chip" :aria-pressed="range === key" @click="range = key">{{ label }}</button>
         </div>
       </div>
       <LatencyChart class="gap" :points="points" :incidents="incidents" :height="380" />
 
-      <h2 class="next">По регионам сейчас</h2>
+      <h2 class="next">За регіонами зараз</h2>
       <ul>
         <li v-for="r in regions" :key="r.region">
           <span>{{ city(r.region) }}</span>
           <i :class="{ bad: !r.ok }" :style="{ width: `${r.ok ? (r.latencyMs / slowest) * 100 : 100}%` }" />
-          <b class="num">{{ r.ok ? ms(r.latencyMs) : 'сбой' }}</b>
+          <b class="num">{{ r.ok ? ms(r.latencyMs) : 'збій' }}</b>
         </li>
       </ul>
-      <h2 class="next">Инциденты</h2>
+      <h2 class="next">Інциденти</h2>
       <IncidentList class="gap" :incidents="incidents" />
     </div>
   </section>

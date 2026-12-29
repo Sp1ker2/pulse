@@ -6,12 +6,12 @@ import { percent, time } from '../lib/format'
 
 const props = defineProps<{ bars: Monitor['bars'] }>()
 const items = computed(() =>
-  dayBars(props.bars).map((b) => ({ ...b, title: `${time(b.at)}: ${b.share === null ? 'нет измерений' : percent(b.share)}` })),
+  dayBars(props.bars).map((b) => ({ ...b, title: `${time(b.at)}: ${b.share === null ? 'немає вимірювань' : percent(b.share)}` })),
 )
 </script>
 
 <template>
-  <div class="bars" role="img" aria-label="Доступность за 24 часа, шаг 30 минут">
+  <div class="bars" role="img" aria-label="Доступність за 24 години, крок 30 хвилин">
     <i v-for="(b, n) in items" :key="b.at" :title="b.title" :style="{ '--n': n }"
       :class="{ none: b.share === null, bad: b.share !== null && b.share < 99, part: b.share !== null && b.share >= 99 && b.share < 100 }" />
   </div>

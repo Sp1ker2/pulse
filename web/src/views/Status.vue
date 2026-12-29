@@ -6,17 +6,17 @@ import { useLive } from '../lib/live'
 
 const live = useLive()
 const title = computed(() => {
-  if (!live.monitors.length) return 'Проверяем сервисы…'
+  if (!live.monitors.length) return 'Перевіряємо сервіси…'
   const names = [...new Set(live.active.map((i) => i.monitorName))]
-  if (!names.length) return 'Все сервисы работают'
-  return `Есть проблемы: ${names.join(', ')}`
+  if (!names.length) return 'Усі сервіси працюють'
+  return `Є проблеми: ${names.join(', ')}`
 })
 </script>
 
 <template>
   <section class="head" :class="{ alarm: live.alarm }"><div class="wrap"><h1>{{ title }}</h1></div></section>
-  <section class="band white"><div class="wrap"><h2>Доступность за сутки</h2><ServiceList class="gap" /></div></section>
-  <section class="band white last"><div class="wrap"><h2>Последние инциденты</h2><IncidentList class="gap" :incidents="live.incidents" /></div></section>
+  <section class="band white"><div class="wrap"><h2>Доступність за добу</h2><ServiceList class="gap" /></div></section>
+  <section class="band white last"><div class="wrap"><h2>Останні інциденти</h2><IncidentList class="gap" :incidents="live.incidents" /></div></section>
 </template>
 
 <style scoped>

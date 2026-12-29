@@ -5,7 +5,7 @@ import { Theme } from './core/theme';
 @Component({
   selector: 'app-theme-switch',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<button type="button" role="switch" aria-label="Тёмная тема" title="Тёмная тема" [attr.aria-checked]="theme.dark()" (click)="theme.toggle()">
+  template: `<button type="button" role="switch" aria-label="Темна тема" title="Темна тема" [attr.aria-checked]="theme.dark()" (click)="theme.toggle()">
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <mask id="moon"><rect width="24" height="24" fill="#fff" /><circle class="shadow" cx="12" cy="12" r="7" fill="#000" /></mask>
       <circle class="disc" cx="12" cy="12" r="8.5" mask="url(#moon)" />

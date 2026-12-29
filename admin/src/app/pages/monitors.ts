@@ -16,66 +16,66 @@ const SEVERITY: Record<MonitorState, number> = { down: 0, degraded: 1, pending: 
   imports: [DecimalPipe, ReactiveFormsModule, RouterLink],
   template: `
     <div class="head">
-      <h1>Мониторы</h1>
+      <h1>Монітори</h1>
       <div class="tools">
-        <input id="search" type="search" placeholder="Название или адрес" aria-label="Поиск" [value]="query()" (input)="query.set($any($event.target).value)" />
-        <select id="state" aria-label="Состояние" [value]="state()" (change)="state.set($any($event.target).value)">
-          <option value="">Все состояния</option>
+        <input id="search" type="search" placeholder="Назва або адреса" aria-label="Пошук" [value]="query()" (input)="query.set($any($event.target).value)" />
+        <select id="state" aria-label="Стан" [value]="state()" (change)="state.set($any($event.target).value)">
+          <option value="">Усі стани</option>
           @for (s of states; track s[0]) { <option [value]="s[0]">{{ s[1] }}</option> }
         </select>
-        @if (session.canEdit()) { <button class="btn main" (click)="edit(null)">Добавить монитор</button> }
+        @if (session.canEdit()) { <button class="btn main" (click)="edit(null)">Додати монітор</button> }
       </div>
     </div>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
 
     <div class="scroll">
       <table class="cards">
-        <thead><tr><th>Монитор</th><th>Состояние</th><th class="r">Задержка</th><th class="r">За сутки</th><th class="r">Интервал</th><th></th></tr></thead>
+        <thead><tr><th>Монітор</th><th>Стан</th><th class="r">Затримка</th><th class="r">За добу</th><th class="r">Інтервал</th><th></th></tr></thead>
         <tbody>
           @for (m of visible(); track m.id) {
             <tr>
               <td><a [routerLink]="[m.id]"><strong>{{ m.name }}</strong></a><div class="muted url">{{ m.url }}</div></td>
               <td><span class="state {{ m.state }}">{{ label(m) }}</span>@if (reason(m); as why) { <div class="muted">{{ why }}</div> }</td>
-              <td class="r" data-label="Задержка">{{ latency(m) === null ? '—' : (latency(m) | number: '1.0-0') + ' мс' }}</td>
-              <td class="r" data-label="За сутки">{{ m.latest.length ? (m.uptime | number: '1.0-2') + '%' : '—' }}</td>
-              <td class="r" data-label="Интервал">{{ m.intervalS }} с</td>
+              <td class="r" data-label="Затримка">{{ latency(m) === null ? '—' : (latency(m) | number: '1.0-0') + ' мс' }}</td>
+              <td class="r" data-label="За добу">{{ m.latest.length ? (m.uptime | number: '1.0-2') + '%' : '—' }}</td>
+              <td class="r" data-label="Інтервал">{{ m.intervalS }} с</td>
               <td class="r">
                 @if (session.isAdmin() || (session.canEdit() && !m.isPublic)) {
-                  <button class="btn" (click)="edit(m)">Изменить</button>
-                } @else { <span class="muted">Только чтение</span> }
+                  <button class="btn" (click)="edit(m)">Змінити</button>
+                } @else { <span class="muted">Лише перегляд</span> }
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6">{{ loaded() ? 'Ничего не нашлось. Измените поиск или фильтр.' : 'Загружаем…' }}</td></tr>
+            <tr><td colspan="6">{{ loaded() ? 'Нічого не знайшлося. Змініть пошук або фільтр.' : 'Завантажуємо…' }}</td></tr>
           }
         </tbody>
       </table>
     </div>
 
     <dialog #dialog aria-labelledby="dialog-title">
-      <h2 id="dialog-title">{{ editing() ? 'Изменить монитор' : 'Новый монитор' }}</h2>
+      <h2 id="dialog-title">{{ editing() ? 'Змінити монітор' : 'Новий монітор' }}</h2>
       <form [formGroup]="form" (ngSubmit)="save()">
-        <label>Название <input id="name" formControlName="name" maxlength="80" /></label>
-        <label>Адрес <input id="url" type="url" formControlName="url" placeholder="https://example.com/health" /></label>
+        <label>Назва <input id="name" formControlName="name" maxlength="80" /></label>
+        <label>Адреса <input id="url" type="url" formControlName="url" placeholder="https://example.com/health" /></label>
         @if (hint) { <p class="muted">{{ hint }}</p> }
         <div class="two">
           <label>Метод <select id="method" formControlName="method"><option>GET</option><option>HEAD</option></select></label>
-          <label>Ожидаемый статус <input id="expected" type="number" formControlName="expectedStatus" /></label>
-          <label>Интервал, с <input id="interval" type="number" formControlName="intervalS" /></label>
+          <label>Очікуваний статус <input id="expected" type="number" formControlName="expectedStatus" /></label>
+          <label>Інтервал, с <input id="interval" type="number" formControlName="intervalS" /></label>
           <label>Таймаут, мс <input id="timeout" type="number" formControlName="timeoutMs" /></label>
         </div>
-        <div class="regions" role="group" aria-label="Регионы">
+        <div class="regions" role="group" aria-label="Регіони">
           @for (r of regions; track r[0]) {
             <label class="check"><input type="checkbox" [checked]="picked().has(r[0])" (change)="toggle(r[0])" />{{ r[1] }}</label>
           }
         </div>
-        <label class="check"><input type="checkbox" formControlName="enabled" />Проверять</label>
-        @if (session.isAdmin()) { <label class="check"><input type="checkbox" formControlName="isPublic" />Показывать на публичном сайте</label> }
+        <label class="check"><input type="checkbox" formControlName="enabled" />Перевіряти</label>
+        @if (session.isAdmin()) { <label class="check"><input type="checkbox" formControlName="isPublic" />Показувати на публічному сайті</label> }
         @if (formError()) { <p class="error" role="alert">{{ formError() }}</p> }
         <div class="end">
-          @if (editing()) { <button class="btn" type="button" [disabled]="busy()" (click)="remove()">{{ confirming() ? 'Точно удалить?' : 'Удалить' }}</button> }
-          <button class="btn" type="button" (click)="dialog.close()">Отмена</button>
-          <button class="btn main" [disabled]="busy() || form.invalid || !picked().size">Сохранить</button>
+          @if (editing()) { <button class="btn" type="button" [disabled]="busy()" (click)="remove()">{{ confirming() ? 'Точно видалити?' : 'Видалити' }}</button> }
+          <button class="btn" type="button" (click)="dialog.close()">Скасувати</button>
+          <button class="btn main" [disabled]="busy() || form.invalid || !picked().size">Зберегти</button>
         </div>
       </form>
     </dialog>
@@ -86,7 +86,7 @@ const SEVERITY: Record<MonitorState, number> = { down: 0, degraded: 1, pending: 
   `,
 })
 export class Monitors {
-  protected readonly hint = BROWSER_BUILD ? 'По этому адресу никто не пойдёт: ответы здесь придуманы. Адрес с кодом в конце, например https://example.com/503, ответит этим кодом.' : '';
+  protected readonly hint = BROWSER_BUILD ? 'На цю адресу ніхто не піде: відповіді тут вигадані. Адреса з кодом у кінці, наприклад https://example.com/503, відповість цим кодом.' : '';
   private api = inject(Api);
   private live = inject(Live);
   protected session = inject(Session);
