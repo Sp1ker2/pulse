@@ -85,17 +85,18 @@ export function start(worker: Worker) {
 
 /** A quiet line above the page, so nobody thinks that there is a server. */
 function note() {
+  // The styles are for the whole page: a common name would repaint something of the site itself.
   const style = document.createElement('style')
   style.textContent = `
     :root { --note: 30px; }
-    .note { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0 16px; height: var(--note); max-width: none; margin: 0; font-size: 13px; line-height: 20px; color: var(--ink); background: var(--field); }
-    .note a { color: inherit; text-underline-offset: 3px; }
-    @media (min-width: 821px) { .note:has(~ app-root) { position: sticky; top: 0; z-index: 6; } }
+    .no-server { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0 16px; height: var(--note); max-width: none; margin: 0; font-size: 13px; line-height: 20px; color: var(--ink); background: var(--field); }
+    .no-server a { color: inherit; text-underline-offset: 3px; }
+    @media (min-width: 821px) { .no-server:has(~ app-root) { position: sticky; top: 0; z-index: 6; } }
     @media (max-width: 400px) { :root { --note: 46px; } }
     @media (max-height: 520px) { :root { --note: 24px; } }`
   document.head.append(style)
   const p = document.createElement('p')
-  p.className = 'note'
+  p.className = 'no-server'
   const link = document.createElement('a')
   Object.assign(link, { href: 'https://sp1ker2.github.io/', target: '_top', textContent: 'Усі проєкти' })
   p.append('Працює у вашому браузері, без сервера', link)

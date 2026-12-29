@@ -153,3 +153,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     }
   })
 }
+
+test('the line above the page does not repaint the site', async ({ page }) => {
+  await page.goto('')
+  await expect(page.getByText('Працює у вашому браузері, без сервера')).toBeVisible()
+  // On the black part of the page, so nothing of its own behind the text.
+  await expect(page.locator('.note').last()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+})
