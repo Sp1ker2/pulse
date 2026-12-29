@@ -161,8 +161,9 @@ const chartIncidents = computed(() => live.incidents.filter((i) => i.monitorId =
 .right { margin-right: -5vw; }
 .right p { font-size: 14px; max-width: 58ch; margin: 0 auto; padding-right: 5vw; }
 .steps { list-style: none; margin: 0; padding: 0; max-width: 460px; }
-.steps li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1.5px solid currentColor; opacity: .7; }
-.steps .done { opacity: 1; font-weight: 600; }
+.steps li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; border-top: 1.5px solid currentColor; }
+.steps .done { font-weight: 600; }
+.steps .done span::before { content: '✓ '; }
 .gap { margin-top: 28px; }
 .small { margin-top: 20px; font-size: 14px; color: var(--soft); }
 .black { background: var(--night); color: #fff; overflow: clip; }

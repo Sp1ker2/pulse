@@ -7,9 +7,9 @@
   --soft: light-dark(#4b545b, #a9b4bc);
   --line: light-dark(#b3bcc3, #3b444b);
   --grid: light-dark(#dfe4e8, #343c42);
-  --bad: light-dark(#c21409, #ff7a70); /* red for text */
+  --bad: light-dark(#b81208, #ff7a70); /* red for text */
   --night: #0c0e10; /* dark in both themes */
-  --red: #e8251a;
+  --red: #e02217;
   --display: 'Inter Tight Variable', 'Inter Tight', Arial, sans-serif;
 }
 :root[data-theme='light'] { color-scheme: light; }

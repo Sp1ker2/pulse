@@ -100,7 +100,7 @@ text { font-size: 13px; fill: var(--soft); font-variant-numeric: tabular-nums; }
 .grid { stroke: var(--grid); }
 .p50 { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linejoin: round; }
 .p95 { fill: none; stroke: #8b969e; stroke-width: 1.5; }
-.span { fill: #e8251a26; }
+.span { fill: #e0221726; }
 .fail { fill: var(--red); }
 .cursor { stroke: var(--ink); stroke-dasharray: 3 3; }
 .empty { display: grid; place-items: center; height: 100%; max-width: none; color: var(--soft); }
@@ -108,6 +108,6 @@ text { font-size: 13px; fill: var(--soft); font-variant-numeric: tabular-nums; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 22px; max-width: none; margin-top: 10px; font-size: 14px; color: var(--soft); }
 .key span::before { content: ''; display: inline-block; width: 18px; height: 3px; margin-right: 8px; vertical-align: 4px; background: var(--ink); }
 .key .k95::before { height: 1.5px; background: #8b969e; }
-.key .kin::before { height: 12px; vertical-align: -1px; background: #e8251a40; }
+.key .kin::before { height: 12px; vertical-align: -1px; background: #e0221740; }
 .key .kf::before { width: 3px; height: 12px; vertical-align: -1px; background: var(--red); }
 </style>

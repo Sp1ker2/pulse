@@ -66,7 +66,7 @@ const W = 900, H = 260, L = 50, B = 26;
     .line { display: grid; grid-template-columns: 138px minmax(0, 1fr) 76px; gap: 12px; align-items: center; padding: 5px 0; }
     .line i { height: 20px; border-radius: 3px; background: var(--ink); } .line b { text-align: right; white-space: nowrap; }
     svg { display: block; width: 100%; min-width: 620px; } line { stroke: var(--line); } text { font-size: 13px; fill: var(--soft); }
-    .hist, .next { fill: none; stroke: var(--ink); stroke-width: 2.5; } .next { stroke: var(--red); } .band { fill: #e8251a24; }
+    .hist, .next { fill: none; stroke: var(--ink); stroke-width: 2.5; } .next { stroke: var(--red); } .band { fill: #e0221724; }
     @media (max-width: 700px) { .figures { grid-template-columns: 1fr; } }
   `,
 })

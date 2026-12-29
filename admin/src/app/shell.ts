@@ -41,7 +41,7 @@ import { ThemeSwitch } from './theme-switch';
     nav a { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 9px; text-decoration: none; font-weight: 500; }
     nav a:hover { background: light-dark(#ffffff59, #ffffff26); }
     nav .on, nav .on:hover { background: var(--ink); color: var(--on-ink); }
-    nav b { min-width: 26px; padding: 1px 8px; border-radius: 13px; background: #fff; color: #c21409; text-align: center; }
+    nav b { min-width: 26px; padding: 1px 8px; border-radius: 13px; background: #fff; color: #b81208; text-align: center; }
     .who { margin-top: auto; display: grid; gap: 2px; padding-left: 12px; font-size: 14px; overflow-wrap: anywhere; }
     .who .tools { flex-wrap: nowrap; align-items: center; margin-top: 8px; } .who .btn { color: var(--ink); }
     main { padding: 34px clamp(16px, 3.5vw, 52px) 60px; }

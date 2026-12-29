@@ -22,7 +22,7 @@ const land = feature(world as unknown as Topology, (world as unknown as Topology
 const graticule = geoGraticule10()
 const DAY = { ink: '#101315', onInk: '#fff', land: '#2a3137', grid: '#10131514', arc: '#7d8991', sea: ['#ffffff', '#f1f4f6', '#a9b4bc'] }
 const NIGHT = { ink: '#eef2f5', onInk: '#101315', land: '#b9c4cc', grid: '#ffffff12', arc: '#7d8991', sea: ['#46525b', '#2b343a', '#0f1316'] }
-const RED = '#e8251a'
+const RED = '#e02217'
 
 interface Flight { region: string; ok: boolean; slow: boolean; start: number; time: number }
 let flights: Flight[] = []

@@ -10,8 +10,8 @@
   --soft: light-dark(#4b545b, #a9b4bc);
   --line: light-dark(#d3dae0, #343c42);
   --hover: light-dark(#d5dbe0, #343c42);
-  --bad: light-dark(#c21409, #ff7a70); /* red for text */
-  --red: #e8251a;
+  --bad: light-dark(#b81208, #ff7a70); /* red for text */
+  --red: #e02217;
   --display: 'Inter Tight Variable', Arial, sans-serif;
 }
 :root[data-theme='light'] { color-scheme: light; }
@@ -63,7 +63,7 @@ tbody tr { animation: appear .4s both; }
 tbody tr:nth-child(2) { animation-delay: .04s; } tbody tr:nth-child(3) { animation-delay: .08s; } tbody tr:nth-child(4) { animation-delay: .12s; } tbody tr:nth-child(n + 5) { animation-delay: .16s; }
 @keyframes appear { from { opacity: 0; transform: translateY(10px); } }
 .state.down::before, .state.open::before { animation: alarm 1.2s ease-out infinite; }
-@keyframes alarm { from { box-shadow: 0 0 0 0 #e8251a99; } to { box-shadow: 0 0 0 10px #e8251a00; } }
+@keyframes alarm { from { box-shadow: 0 0 0 0 #e0221799; } to { box-shadow: 0 0 0 10px #e0221700; } }
 @container (max-width: 520px) {
   .tools { width: 100%; }
   .tools input:not([type='checkbox']), .tools select { flex: 1 1 140px; width: 0; }
