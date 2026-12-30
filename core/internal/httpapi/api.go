@@ -134,7 +134,10 @@ func (a *API) session(r *http.Request) (store.User, error) {
 
 func (a *API) require(role auth.Role, h handler) handler {
 	return func(w http.ResponseWriter, r *http.Request) error {
-		u, err := a.session(r)
+		u, program, err := a.byKey(r)
+		if !program {
+			u, err = a.session(r)
+		}
 		if err != nil {
 			return err
 		}
@@ -185,6 +188,10 @@ func (a *API) Handler() http.Handler {
 	mux.Handle("POST /api/webhooks/{id}/test", a.require(auth.Admin, a.testWebhook))
 	mux.Handle("GET /api/webhooks/{id}/deliveries", a.require(auth.Admin, a.listDeliveries))
 	mux.Handle("POST /api/deliveries/{id}/retry", a.require(auth.Admin, a.retryDelivery))
+
+	mux.Handle("GET /api/keys", a.person(a.listKeys))
+	mux.Handle("POST /api/keys", a.person(a.createKey))
+	mux.Handle("DELETE /api/keys/{id}", a.person(a.deleteKey))
 
 	mux.Handle("GET /api/audit", a.require(auth.Admin, a.listAudit))
 	mux.Handle("GET /api/users", a.require(auth.Admin, a.listUsers))
