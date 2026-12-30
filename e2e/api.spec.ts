@@ -75,7 +75,7 @@ test('the page of the documentation gets a key and tries a request', async ({ pa
   const list = page.locator('#listMonitors')
   await list.getByText('Спробувати').click()
   await list.getByRole('button', { name: 'Надіслати' }).click()
-  await expect(list.getByText(/^200 /)).toBeVisible()
+  await expect(list.locator('.answer .ok')).toHaveText(/^200 /)
   await list.getByRole('tab', { name: 'Python' }).click()
   await expect(list.getByRole('tabpanel').or(list.locator('pre')).first()).toContainText("headers={'Authorization': f'Bearer {KEY}'}")
 })
