@@ -7,6 +7,7 @@ export default defineConfig({
   workers: 1, // tests share one running system
   forbidOnly: !!process.env.CI,
   use: {
+    launchOptions: { args: ['--mute-audio'] },
     baseURL: process.env.BASE_URL ?? 'http://localhost:8090',
     channel: process.env.CI ? undefined : 'chrome',
     viewport: { width: 1440, height: 900 },

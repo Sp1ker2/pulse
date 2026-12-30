@@ -8,7 +8,7 @@ const out = new URL('../docs/img/', import.meta.url).pathname
 mkdirSync(frames, { recursive: true })
 mkdirSync(out, { recursive: true })
 
-const browser = await chromium.launch({ channel: 'chrome' })
+const browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 page.on('console', (m) => m.type() === 'error' && console.log('console error:', m.text()))
 page.on('pageerror', (e) => console.log('page error:', e.message))
