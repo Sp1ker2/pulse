@@ -34,6 +34,14 @@ docker compose up -d --build
 
 Сайт відкриється на http://localhost:8090. Пароль адміністратора буде у файлі `.env`.
 
+## API
+
+Усе, що вміє сайт, доступне й програмам: стан сервісів, монітори, інциденти, вебхуки.
+
+- [Документація](https://sp1ker2.github.io/pulse/docs/) з прикладами на curl, JavaScript і Python.
+- [openapi.json](web/public/docs/openapi.json): опис для програм, OpenAPI 3.1.
+- У запущеній системі та сама сторінка (http://localhost:8090/docs/) видає ключ і надсилає запити просто з браузера.
+
 ## З чого зроблено
 
 Go (перевірки й API), Python (пошук збоїв і прогноз), Vue (сайт), Angular (адмінка), TypeScript, TimescaleDB, NATS, Redis, Docker.
