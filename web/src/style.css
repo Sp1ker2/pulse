@@ -35,6 +35,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn:disabled { opacity: .5; cursor: default; }
 .btn.light { background: light-dark(#fff, #3a444b); color: var(--ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips:empty { min-height: 96px; } /* the names come a moment later, the rest must not move */
+@media (max-width: 500px) { .chips:empty { min-height: 148px; } }
 .chip { min-height: 44px; padding: 0 16px; border: 1.5px solid currentColor; border-radius: 22px; background: none; font-weight: 500; }
 .chip[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
 .error { font-weight: 600; }
