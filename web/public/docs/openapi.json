@@ -1,0 +1,2898 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API Pulse",
+    "version": "1.0.0",
+    "description": "Усе, що вміє сайт, уміє й цей API: прочитати стан сервісів, додати монітор, забрати інциденти, отримувати повідомлення про збій.\n\nДані в JSON, час у UTC. Помилка завжди має вигляд {\"error\": {\"code\", \"message\"}}: code для програми, message для людини.\n\nОбмеження: 120 запитів за хвилину з одним ключем. Далі відповідь 429.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:8090",
+      "description": "Проєкт, запущений у себе"
+    }
+  ],
+  "x-alive": "/api/public/overview",
+  "x-key": {
+    "text": "Ключ для спроб діє одну годину й має права редактора.",
+    "steps": [
+      {
+        "path": "/api/auth/demo"
+      },
+      {
+        "path": "/api/keys",
+        "body": {
+          "name": "Спроби з документації",
+          "days": 1,
+          "readOnly": false
+        },
+        "take": "key"
+      }
+    ]
+  },
+  "tags": [
+    {
+      "name": "Без ключа",
+      "description": "Те саме, що бачить відвідувач сайту."
+    },
+    {
+      "name": "Ключі",
+      "description": "Ключ потрібен програмі замість пошти й пароля. Він діє від імені того, хто його створив, але ніколи не має прав адміністратора. Ключ видно лише один раз, коли його створено: сервер зберігає тільки його відбиток."
+    },
+    {
+      "name": "Монітори",
+      "description": "Монітор: адреса, яку Pulse регулярно перевіряє."
+    },
+    {
+      "name": "Інциденти",
+      "description": "Інцидент відкривається й закривається сам. Людина може лише взяти його в роботу або закрити раніше."
+    },
+    {
+      "name": "Вебхуки",
+      "description": "Повідомлення про інциденти на вашу адресу, підписані за стандартом Standard Webhooks. Лише для адміністратора після входу."
+    },
+    {
+      "name": "Вхід і користувачі",
+      "description": "Для людей, а не програм: сесія живе в cookie."
+    }
+  ],
+  "paths": {
+    "/api/public/overview": {
+      "get": {
+        "operationId": "overview",
+        "tags": [
+          "Без ключа"
+        ],
+        "summary": "Стан публічних сервісів",
+        "description": "Оновлюється щодві секунди.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Усі публічні монітори.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Summary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/monitors/{id}/series": {
+      "get": {
+        "operationId": "publicSeries",
+        "tags": [
+          "Без ключа"
+        ],
+        "summary": "Графік публічного сервісу",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер монітора",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": true,
+            "description": "Проміжок",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "15m",
+                "1h",
+                "24h"
+              ]
+            },
+            "example": "1h"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Точки графіка, від старих до нових.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Point"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          }
+        }
+      }
+    },
+    "/api/public/incidents": {
+      "get": {
+        "operationId": "publicIncidents",
+        "tags": [
+          "Без ключа"
+        ],
+        "summary": "Останні інциденти",
+        "description": "До 20 останніх на публічних моніторах.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Від нових до старих.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Incident"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/chaos": {
+      "post": {
+        "operationId": "chaos",
+        "tags": [
+          "Без ключа"
+        ],
+        "summary": "Зламати демо-сервіс",
+        "description": "Вбудований сервіс 40 секунд не відповідає або відповідає повільно. Можна подивитися, як Pulse це помітить. Не більш як 6 разів за хвилину.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "monitorId",
+                  "mode"
+                ],
+                "properties": {
+                  "monitorId": {
+                    "type": "integer",
+                    "description": "Номер публічного монітора",
+                    "example": 1
+                  },
+                  "mode": {
+                    "type": "string",
+                    "description": "Помилки чи затримка",
+                    "example": "errors",
+                    "enum": [
+                      "errors",
+                      "latency"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Сервіс зламано.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "startedAt",
+                    "endsAt"
+                  ],
+                  "properties": {
+                    "startedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-12-30T09:15:00Z"
+                    },
+                    "endsAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "example": "2026-12-30T09:15:40Z"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/keys": {
+      "get": {
+        "operationId": "listKeys",
+        "tags": [
+          "Ключі"
+        ],
+        "summary": "Мої ключі",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Чинні ключі, без самих секретів.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Key"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createKey",
+        "tags": [
+          "Ключі"
+        ],
+        "summary": "Створити ключ",
+        "description": "Одна людина може мати до 10 ключів. На демо-вході ключ діє одну годину, хоч би який термін ви вказали.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "days",
+                  "readOnly"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Щоб згадати, де він використовується",
+                    "example": "Скрипт розгортання"
+                  },
+                  "days": {
+                    "type": "integer",
+                    "description": "Скільки днів діє",
+                    "example": 90,
+                    "minimum": 1,
+                    "maximum": 365
+                  },
+                  "readOnly": {
+                    "type": "boolean",
+                    "description": "Лише читати",
+                    "example": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Ключ у полі key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "409": {
+            "$ref": "#/components/responses/e409"
+          },
+          "422": {
+            "$ref": "#/components/responses/e422"
+          }
+        }
+      }
+    },
+    "/api/keys/{id}": {
+      "delete": {
+        "operationId": "deleteKey",
+        "tags": [
+          "Ключі"
+        ],
+        "summary": "Видалити ключ",
+        "description": "Перестає діяти одразу.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер ключа",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 3
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Видалено."
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          }
+        }
+      }
+    },
+    "/api/monitors": {
+      "get": {
+        "operationId": "listMonitors",
+        "tags": [
+          "Монітори"
+        ],
+        "summary": "Усі монітори",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Монітори разом із їхнім станом.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Summary"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createMonitor",
+        "tags": [
+          "Монітори"
+        ],
+        "summary": "Додати монітор",
+        "description": "Потрібні права редактора. Усього до 30 моніторів.",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitorInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Перша перевірка піде за кілька секунд.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Monitor"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "409": {
+            "$ref": "#/components/responses/e409"
+          },
+          "422": {
+            "$ref": "#/components/responses/e422"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/monitors/{id}": {
+      "put": {
+        "operationId": "updateMonitor",
+        "tags": [
+          "Монітори"
+        ],
+        "summary": "Змінити монітор",
+        "description": "Надсилайте всі поля, а не лише змінені. Якщо вимкнути монітор, його інциденти закриються.",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер монітора",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 7
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MonitorInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Змінений монітор.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Monitor"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "422": {
+            "$ref": "#/components/responses/e422"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteMonitor",
+        "tags": [
+          "Монітори"
+        ],
+        "summary": "Видалити монітор",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер монітора",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 7
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Видалено разом з історією."
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/monitors/{id}/series": {
+      "get": {
+        "operationId": "series",
+        "tags": [
+          "Монітори"
+        ],
+        "summary": "Графік монітора",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер монітора",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          },
+          {
+            "name": "range",
+            "in": "query",
+            "required": true,
+            "description": "Проміжок",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "15m",
+                "1h",
+                "24h"
+              ]
+            },
+            "example": "1h"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Точки графіка, від старих до нових.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Point"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/monitors/{id}/report": {
+      "get": {
+        "operationId": "report",
+        "tags": [
+          "Монітори"
+        ],
+        "summary": "Звіт за добу",
+        "description": "Доступність, швидкість і бюджет помилок.",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер монітора",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Звіт.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "502": {
+            "$ref": "#/components/responses/e502"
+          }
+        }
+      }
+    },
+    "/api/monitors/{id}/forecast": {
+      "get": {
+        "operationId": "forecast",
+        "tags": [
+          "Монітори"
+        ],
+        "summary": "Прогноз часу відповіді",
+        "description": "На 15 хвилин уперед за методом Гольта.",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер монітора",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Минула година і прогноз.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forecast"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          },
+          "502": {
+            "$ref": "#/components/responses/e502"
+          }
+        }
+      }
+    },
+    "/api/incidents": {
+      "get": {
+        "operationId": "listIncidents",
+        "tags": [
+          "Інциденти"
+        ],
+        "summary": "Інциденти",
+        "description": "До 50 за раз. Щоб узяти наступні, передайте в before найменший id з відповіді.",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "active: відкриті та взяті в роботу",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "open",
+                "acknowledged",
+                "resolved"
+              ]
+            }
+          },
+          {
+            "name": "monitor",
+            "in": "query",
+            "required": false,
+            "description": "Лише цей монітор",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "Показати старіші за цей номер",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Від нових до старих.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Incident"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/incidents/{id}/events": {
+      "get": {
+        "operationId": "incidentEvents",
+        "tags": [
+          "Інциденти"
+        ],
+        "summary": "Історія інциденту",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер інциденту",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 42
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Що й коли відбувалося.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/IncidentEvent"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/incidents/{id}/ack": {
+      "post": {
+        "operationId": "ackIncident",
+        "tags": [
+          "Інциденти"
+        ],
+        "summary": "Узяти в роботу",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер інциденту",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 42
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Змінений інцидент.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "409": {
+            "$ref": "#/components/responses/e409"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/incidents/{id}/resolve": {
+      "post": {
+        "operationId": "resolveIncident",
+        "tags": [
+          "Інциденти"
+        ],
+        "summary": "Закрити інцидент",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер інциденту",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 42
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Змінений інцидент.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Incident"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "409": {
+            "$ref": "#/components/responses/e409"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/ws": {
+      "get": {
+        "operationId": "live",
+        "tags": [
+          "Інциденти"
+        ],
+        "summary": "Зміни наживо",
+        "description": "WebSocket. Сервер сам надсилає перевірки та інциденти. Без входу видно лише публічні монітори.",
+        "security": [],
+        "responses": {
+          "101": {
+            "description": "З’єднання відкрито."
+          }
+        },
+        "x-stream": {
+          "JavaScript": "const live = new WebSocket('ws://localhost:8090/api/ws')\nlive.onmessage = (e) => console.log(JSON.parse(e.data))"
+        }
+      }
+    },
+    "/api/webhooks": {
+      "get": {
+        "operationId": "listWebhooks",
+        "tags": [
+          "Вебхуки"
+        ],
+        "summary": "Адреси для повідомлень",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Webhook"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "tags": [
+          "Вебхуки"
+        ],
+        "summary": "Додати адресу",
+        "description": "Тіло повідомлення: {\"type\": \"incident.open\", \"timestamp\", \"data\": інцидент}. Підпис у заголовку webhook-signature. Якщо адреса не відповіла, повідомлення повторюється протягом доби.",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "url"
+                ],
+                "properties": {
+                  "url": {
+                    "type": "string",
+                    "example": "https://example.com/hook"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Секрет для перевірки підпису в полі secret.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewWebhook"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "409": {
+            "$ref": "#/components/responses/e409"
+          },
+          "422": {
+            "$ref": "#/components/responses/e422"
+          }
+        }
+      }
+    },
+    "/api/webhooks/{id}": {
+      "put": {
+        "operationId": "enableWebhook",
+        "tags": [
+          "Вебхуки"
+        ],
+        "summary": "Увімкнути або вимкнути",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер адреси",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 2
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "example": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Webhook"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWebhook",
+        "tags": [
+          "Вебхуки"
+        ],
+        "summary": "Видалити адресу",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер адреси",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 2
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Видалено."
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          }
+        }
+      }
+    },
+    "/api/webhooks/{id}/test": {
+      "post": {
+        "operationId": "testWebhook",
+        "tags": [
+          "Вебхуки"
+        ],
+        "summary": "Надіслати пробне повідомлення",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер адреси",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 2
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Поставлено в чергу."
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/webhooks/{id}/deliveries": {
+      "get": {
+        "operationId": "listDeliveries",
+        "tags": [
+          "Вебхуки"
+        ],
+        "summary": "Останні надсилання",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер адреси",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 2
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "До 20 останніх.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Delivery"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          }
+        }
+      }
+    },
+    "/api/deliveries/{id}/retry": {
+      "post": {
+        "operationId": "retryDelivery",
+        "tags": [
+          "Вебхуки"
+        ],
+        "summary": "Надіслати ще раз",
+        "description": "Для повідомлення, усі спроби якого не вдалися.",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер повідомлення",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 11
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Поставлено в чергу."
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "409": {
+            "$ref": "#/components/responses/e409"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "login",
+        "tags": [
+          "Вхід і користувачі"
+        ],
+        "summary": "Увійти",
+        "description": "Не більш як 10 спроб за хвилину.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "example": "olena@example.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "example": "довгий пароль"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Сесія в cookie на 8 годин.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/auth/demo": {
+      "post": {
+        "operationId": "demo",
+        "tags": [
+          "Вхід і користувачі"
+        ],
+        "summary": "Демо-вхід",
+        "description": "Спільний обліковий запис редактора, без пароля.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Сесія в cookie на 8 годин.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": [
+          "Вхід і користувачі"
+        ],
+        "summary": "Вийти",
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "Сесію закрито."
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "operationId": "me",
+        "tags": [
+          "Вхід і користувачі"
+        ],
+        "summary": "Хто я",
+        "security": [
+          {
+            "key": []
+          },
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "429": {
+            "$ref": "#/components/responses/e429"
+          }
+        }
+      }
+    },
+    "/api/users": {
+      "get": {
+        "operationId": "listUsers",
+        "tags": [
+          "Вхід і користувачі"
+        ],
+        "summary": "Користувачі",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createUser",
+        "tags": [
+          "Вхід і користувачі"
+        ],
+        "summary": "Додати користувача",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "email",
+                  "password",
+                  "role"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "example": "olena@example.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "description": "Від 10 до 72 символів",
+                    "example": "довгий пароль"
+                  },
+                  "role": {
+                    "type": "string",
+                    "example": "editor",
+                    "enum": [
+                      "viewer",
+                      "editor",
+                      "admin"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "409": {
+            "$ref": "#/components/responses/e409"
+          },
+          "422": {
+            "$ref": "#/components/responses/e422"
+          }
+        }
+      }
+    },
+    "/api/users/{id}/role": {
+      "put": {
+        "operationId": "setRole",
+        "tags": [
+          "Вхід і користувачі"
+        ],
+        "summary": "Змінити роль",
+        "description": "Свою роль змінити не можна.",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Номер користувача",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 1
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "role"
+                ],
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "example": "viewer",
+                    "enum": [
+                      "viewer",
+                      "editor",
+                      "admin"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Нова роль діє одразу."
+          },
+          "400": {
+            "$ref": "#/components/responses/e400"
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          },
+          "404": {
+            "$ref": "#/components/responses/e404"
+          },
+          "409": {
+            "$ref": "#/components/responses/e409"
+          },
+          "422": {
+            "$ref": "#/components/responses/e422"
+          }
+        }
+      }
+    },
+    "/api/audit": {
+      "get": {
+        "operationId": "audit",
+        "tags": [
+          "Вхід і користувачі"
+        ],
+        "summary": "Журнал змін",
+        "description": "До 50 за раз.",
+        "security": [
+          {
+            "admin": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "Показати старіші за цей номер",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Від нових до старих.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEntry"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/e401"
+          },
+          "403": {
+            "$ref": "#/components/responses/e403"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Для програми",
+                "example": "not_found"
+              },
+              "message": {
+                "type": "string",
+                "description": "Для людини",
+                "example": "Об’єкт не знайдено"
+              }
+            }
+          }
+        }
+      },
+      "MonitorInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "url",
+          "method",
+          "intervalS",
+          "timeoutMs",
+          "expectedStatus",
+          "regions",
+          "enabled",
+          "isPublic"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Назва, до 80 символів",
+            "example": "Мій сайт"
+          },
+          "url": {
+            "type": "string",
+            "description": "Адреса http або https. Внутрішні адреси заборонені",
+            "example": "https://example.com/"
+          },
+          "method": {
+            "type": "string",
+            "example": "GET",
+            "enum": [
+              "GET",
+              "HEAD"
+            ]
+          },
+          "intervalS": {
+            "type": "integer",
+            "description": "Як часто перевіряти, секунд",
+            "example": 60,
+            "minimum": 3,
+            "maximum": 3600
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "description": "Скільки чекати на відповідь, мс",
+            "example": 5000,
+            "minimum": 100,
+            "maximum": 30000
+          },
+          "expectedStatus": {
+            "type": "integer",
+            "description": "Який код вважати успіхом",
+            "example": 200,
+            "minimum": 100,
+            "maximum": 599
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "fra",
+              "enum": [
+                "fra",
+                "nyc",
+                "sfo",
+                "gru",
+                "sgp",
+                "syd"
+              ]
+            },
+            "description": "Звідки перевіряти",
+            "minItems": 1
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Чи працює",
+            "example": true
+          },
+          "isPublic": {
+            "type": "boolean",
+            "description": "Чи показувати на сайті. Вмикає лише адміністратор",
+            "example": false
+          }
+        }
+      },
+      "Monitor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "url",
+          "method",
+          "intervalS",
+          "timeoutMs",
+          "expectedStatus",
+          "regions",
+          "enabled",
+          "isPublic",
+          "demoService",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Номер",
+            "example": 7
+          },
+          "name": {
+            "type": "string",
+            "description": "Назва, до 80 символів",
+            "example": "Мій сайт"
+          },
+          "url": {
+            "type": "string",
+            "description": "Адреса http або https. Внутрішні адреси заборонені",
+            "example": "https://example.com/"
+          },
+          "method": {
+            "type": "string",
+            "example": "GET",
+            "enum": [
+              "GET",
+              "HEAD"
+            ]
+          },
+          "intervalS": {
+            "type": "integer",
+            "description": "Як часто перевіряти, секунд",
+            "example": 60,
+            "minimum": 3,
+            "maximum": 3600
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "description": "Скільки чекати на відповідь, мс",
+            "example": 5000,
+            "minimum": 100,
+            "maximum": 30000
+          },
+          "expectedStatus": {
+            "type": "integer",
+            "description": "Який код вважати успіхом",
+            "example": 200,
+            "minimum": 100,
+            "maximum": 599
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "fra",
+              "enum": [
+                "fra",
+                "nyc",
+                "sfo",
+                "gru",
+                "sgp",
+                "syd"
+              ]
+            },
+            "description": "Звідки перевіряти",
+            "minItems": 1
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Чи працює",
+            "example": true
+          },
+          "isPublic": {
+            "type": "boolean",
+            "description": "Чи показувати на сайті. Вмикає лише адміністратор",
+            "example": false
+          },
+          "demoService": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Вбудований сервіс для показу",
+            "example": null
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          }
+        }
+      },
+      "Check": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "time",
+          "monitorId",
+          "region",
+          "ok",
+          "statusCode",
+          "latencyMs",
+          "error"
+        ],
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          },
+          "monitorId": {
+            "type": "integer",
+            "example": 7
+          },
+          "region": {
+            "type": "string",
+            "example": "fra"
+          },
+          "ok": {
+            "type": "boolean",
+            "example": true
+          },
+          "statusCode": {
+            "type": "integer",
+            "description": "0, якщо відповіді не було",
+            "example": 200
+          },
+          "latencyMs": {
+            "type": "number",
+            "description": "Час відповіді, мс",
+            "example": 84.2
+          },
+          "error": {
+            "type": "string",
+            "description": "Що пішло не так",
+            "example": ""
+          }
+        }
+      },
+      "Summary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "url",
+          "method",
+          "intervalS",
+          "timeoutMs",
+          "expectedStatus",
+          "regions",
+          "enabled",
+          "isPublic",
+          "demoService",
+          "createdAt",
+          "state",
+          "uptime",
+          "latest",
+          "bars"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "Номер",
+            "example": 7
+          },
+          "name": {
+            "type": "string",
+            "description": "Назва, до 80 символів",
+            "example": "Мій сайт"
+          },
+          "url": {
+            "type": "string",
+            "description": "Для відвідувачів порожня",
+            "example": "https://example.com/"
+          },
+          "method": {
+            "type": "string",
+            "example": "GET",
+            "enum": [
+              "GET",
+              "HEAD"
+            ]
+          },
+          "intervalS": {
+            "type": "integer",
+            "description": "Як часто перевіряти, секунд",
+            "example": 60,
+            "minimum": 3,
+            "maximum": 3600
+          },
+          "timeoutMs": {
+            "type": "integer",
+            "description": "Скільки чекати на відповідь, мс",
+            "example": 5000,
+            "minimum": 100,
+            "maximum": 30000
+          },
+          "expectedStatus": {
+            "type": "integer",
+            "description": "Який код вважати успіхом",
+            "example": 200,
+            "minimum": 100,
+            "maximum": 599
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "fra",
+              "enum": [
+                "fra",
+                "nyc",
+                "sfo",
+                "gru",
+                "sgp",
+                "syd"
+              ]
+            },
+            "description": "Звідки перевіряти",
+            "minItems": 1
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "Чи працює",
+            "example": true
+          },
+          "isPublic": {
+            "type": "boolean",
+            "description": "Чи показувати на сайті. Вмикає лише адміністратор",
+            "example": false
+          },
+          "demoService": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Вбудований сервіс для показу",
+            "example": null
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          },
+          "state": {
+            "type": "string",
+            "description": "Стан зараз",
+            "example": "up",
+            "enum": [
+              "up",
+              "degraded",
+              "down",
+              "paused",
+              "pending"
+            ]
+          },
+          "uptime": {
+            "type": "number",
+            "description": "Доступність за добу, відсотки",
+            "example": 99.95
+          },
+          "latest": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Check"
+            },
+            "description": "Остання перевірка з кожного регіону"
+          },
+          "bars": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "total",
+                "ok"
+              ],
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "example": "2026-12-30T09:15:00Z"
+                },
+                "total": {
+                  "type": "integer",
+                  "description": "Перевірок",
+                  "example": 120
+                },
+                "ok": {
+                  "type": "integer",
+                  "description": "Успішних",
+                  "example": 120
+                }
+              }
+            },
+            "description": "Доба, поділена на рівні частини"
+          }
+        }
+      },
+      "Point": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "p50",
+          "p95",
+          "total",
+          "errors"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          },
+          "p50": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Половина відповідей швидша, мс",
+            "example": 82.1
+          },
+          "p95": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "95 % відповідей швидші, мс",
+            "example": 140.5
+          },
+          "total": {
+            "type": "integer",
+            "example": 18
+          },
+          "errors": {
+            "type": "integer",
+            "example": 0
+          }
+        }
+      },
+      "Incident": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "monitorId",
+          "monitorName",
+          "public",
+          "kind",
+          "status",
+          "regions",
+          "value",
+          "baseline",
+          "openedAt",
+          "resolvedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 42
+          },
+          "monitorId": {
+            "type": "integer",
+            "example": 7
+          },
+          "monitorName": {
+            "type": "string",
+            "example": "Мій сайт"
+          },
+          "public": {
+            "type": "boolean",
+            "example": false
+          },
+          "kind": {
+            "type": "string",
+            "description": "Не відповідає чи відповідає повільно",
+            "example": "down",
+            "enum": [
+              "down",
+              "latency"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "example": "open",
+            "enum": [
+              "open",
+              "acknowledged",
+              "resolved"
+            ]
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "fra"
+            },
+            "description": "Де помічено"
+          },
+          "value": {
+            "type": "number",
+            "description": "Що намірялося: частка помилок або мс",
+            "example": 1
+          },
+          "baseline": {
+            "type": "number",
+            "description": "Що було звичним",
+            "example": 0
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          },
+          "resolvedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Порожньо, поки інцидент триває",
+            "example": "2026-12-30T09:21:00Z"
+          }
+        }
+      },
+      "IncidentEvent": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "at",
+          "status",
+          "actor"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          },
+          "status": {
+            "type": "string",
+            "example": "open"
+          },
+          "actor": {
+            "type": "string",
+            "description": "Хто це зробив: пошта або system",
+            "example": "system"
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "email",
+          "role",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "email": {
+            "type": "string",
+            "example": "olena@example.com"
+          },
+          "role": {
+            "type": "string",
+            "description": "Глядач, редактор чи адміністратор",
+            "example": "editor",
+            "enum": [
+              "viewer",
+              "editor",
+              "admin"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          }
+        }
+      },
+      "Key": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "readOnly",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 3
+          },
+          "name": {
+            "type": "string",
+            "example": "Скрипт розгортання"
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "Може лише читати",
+            "example": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-03-30T09:15:00Z"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Коли ним користувалися востаннє",
+            "example": "2026-12-30T09:15:00Z"
+          }
+        }
+      },
+      "NewKey": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name",
+          "readOnly",
+          "createdAt",
+          "expiresAt",
+          "lastUsedAt",
+          "key"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 3
+          },
+          "name": {
+            "type": "string",
+            "example": "Скрипт розгортання"
+          },
+          "readOnly": {
+            "type": "boolean",
+            "description": "Може лише читати",
+            "example": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-03-30T09:15:00Z"
+          },
+          "lastUsedAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Коли ним користувалися востаннє",
+            "example": "2026-12-30T09:15:00Z"
+          },
+          "key": {
+            "type": "string",
+            "description": "Сам ключ. Збережіть: більше його не покажуть",
+            "example": "pulse_4N7QX2..."
+          }
+        }
+      },
+      "Webhook": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "url",
+          "enabled",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 2
+          },
+          "url": {
+            "type": "string",
+            "example": "https://example.com/hook"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          }
+        }
+      },
+      "NewWebhook": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "url",
+          "enabled",
+          "createdAt",
+          "secret"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 2
+          },
+          "url": {
+            "type": "string",
+            "example": "https://example.com/hook"
+          },
+          "enabled": {
+            "type": "boolean",
+            "example": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          },
+          "secret": {
+            "type": "string",
+            "description": "Для перевірки підпису. Більше його не покажуть",
+            "example": "whsec_..."
+          }
+        }
+      },
+      "Delivery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "type",
+          "status",
+          "attempts",
+          "nextAt",
+          "error",
+          "createdAt"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 11
+          },
+          "type": {
+            "type": "string",
+            "example": "incident.open"
+          },
+          "status": {
+            "type": "string",
+            "example": "delivered"
+          },
+          "attempts": {
+            "type": "integer",
+            "description": "Скільки разів надсилали",
+            "example": 1
+          },
+          "nextAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Коли наступна спроба",
+            "example": "2026-12-30T09:15:00Z"
+          },
+          "error": {
+            "type": "string",
+            "example": ""
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          }
+        }
+      },
+      "AuditEntry": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "at",
+          "actor",
+          "action",
+          "entity",
+          "entityId",
+          "details"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 90
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-30T09:15:00Z"
+          },
+          "actor": {
+            "type": "string",
+            "example": "olena@example.com"
+          },
+          "action": {
+            "type": "string",
+            "example": "create"
+          },
+          "entity": {
+            "type": "string",
+            "example": "monitor"
+          },
+          "entityId": {
+            "type": "integer",
+            "example": 7
+          },
+          "details": {
+            "type": "object",
+            "description": "Що саме змінено",
+            "example": {
+              "name": "Мій сайт"
+            }
+          }
+        }
+      },
+      "Report": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "checks",
+          "uptime",
+          "p50",
+          "p95",
+          "p99",
+          "errorBudget",
+          "incidents",
+          "mttrSeconds",
+          "regions"
+        ],
+        "properties": {
+          "checks": {
+            "type": "integer",
+            "description": "Перевірок за добу",
+            "example": 8640
+          },
+          "uptime": {
+            "type": "number",
+            "description": "Відсотки",
+            "example": 99.98
+          },
+          "p50": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "мс",
+            "example": 82.1
+          },
+          "p95": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "мс",
+            "example": 140.5
+          },
+          "p99": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "мс",
+            "example": 220.3
+          },
+          "errorBudget": {
+            "type": "number",
+            "description": "Скільки бюджету помилок ще лишилося",
+            "example": 0.8
+          },
+          "incidents": {
+            "type": "integer",
+            "example": 1
+          },
+          "mttrSeconds": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Середній час до відновлення",
+            "example": 95
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "region",
+                "p50",
+                "uptime"
+              ],
+              "properties": {
+                "region": {
+                  "type": "string",
+                  "example": "fra"
+                },
+                "p50": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "example": 80.4
+                },
+                "uptime": {
+                  "type": "number",
+                  "example": 100
+                }
+              }
+            }
+          }
+        }
+      },
+      "Forecast": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "history",
+          "forecast"
+        ],
+        "properties": {
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "value"
+              ],
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "example": "2026-12-30T09:15:00Z"
+                },
+                "value": {
+                  "type": "number",
+                  "description": "мс",
+                  "example": 82.1
+                }
+              }
+            },
+            "description": "Остання година"
+          },
+          "forecast": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "at",
+                "value",
+                "low",
+                "high"
+              ],
+              "properties": {
+                "at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "example": "2026-12-30T09:15:00Z"
+                },
+                "value": {
+                  "type": "number",
+                  "description": "мс",
+                  "example": 83.0
+                },
+                "low": {
+                  "type": "number",
+                  "description": "Нижня межа",
+                  "example": 70.2
+                },
+                "high": {
+                  "type": "number",
+                  "description": "Верхня межа",
+                  "example": 95.7
+                }
+              }
+            },
+            "description": "Наступні 15 хвилин"
+          }
+        }
+      }
+    },
+    "responses": {
+      "e400": {
+        "description": "Запит не вдалося прочитати.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e401": {
+        "description": "Немає ключа чи сесії, або їхній термін минув.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e403": {
+        "description": "Недостатньо прав.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e404": {
+        "description": "Такого об’єкта немає.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e409": {
+        "description": "Уже змінено, існує або вичерпано ліміт.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e422": {
+        "description": "Значення не підходить: пояснення в message.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e429": {
+        "description": "Забагато запитів, зачекайте хвилину.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "e502": {
+        "description": "Аналітика тимчасово не відповідає.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "key": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Потрібен ключ."
+      },
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "pulse_session",
+        "description": "Людині досить увійти на сайті."
+      },
+      "admin": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "pulse_session",
+        "description": "Потрібен вхід адміністратора: ключ сюди не пускають."
+      }
+    }
+  }
+}
