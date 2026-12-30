@@ -25,6 +25,7 @@ watch(() => live.toast, (t) => {
   if (t) timer = window.setTimeout(() => (live.toast = null), 7000)
 })
 onUnmounted(() => clearTimeout(timer))
+const docs = `${import.meta.env.BASE_URL}docs/`
 </script>
 
 <template>
@@ -54,7 +55,7 @@ onUnmounted(() => clearTimeout(timer))
 
   <footer>
     <div class="wrap row">
-      <span>Pulse. Навчальний проєкт: Go, Python, Vue, Angular</span>
+      <span>Pulse. Навчальний проєкт: Go, Python, Vue, Angular. <a :href="docs">API</a></span>
       <span class="num">{{ live.connected ? 'Дані надходять у реальному часі' : 'Перепідключаємося…' }}</span>
     </div>
   </footer>
