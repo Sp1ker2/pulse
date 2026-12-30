@@ -161,3 +161,11 @@ test('the line above the page does not repaint the site', async ({ page }) => {
   // On the black part of the page, so nothing of its own behind the text.
   await expect(page.locator('.note').last()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
 })
+
+test('the description of the API is published too, and says that there is no server here', async ({ page }) => {
+  await page.goto('')
+  await page.getByRole('link', { name: 'API', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'API Pulse' })).toBeVisible()
+  await expect(page.locator('article')).not.toHaveCount(0)
+  await expect(page.getByText('Адреса: http://localhost:8090')).toBeVisible()
+})
