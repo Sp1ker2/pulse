@@ -3,6 +3,7 @@ package store
 import (
 	"errors"
 	"os"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -89,7 +90,9 @@ func TestIncidentLifecycle(t *testing.T) {
 	if err := db.DeleteMonitor(ctx, "test", m.ID); err != nil {
 		t.Fatal(err)
 	}
-	if log, err := db.Audit(ctx, 0, 10); err != nil || len(log) != 3 {
+	log, err := db.Audit(ctx, 0, 100)
+	log = slices.DeleteFunc(log, func(e AuditEntry) bool { return e.Actor != "test" }) // other tests write there too
+	if err != nil || len(log) != 3 {
 		t.Errorf("audit: %d entries, %v, want 3", len(log), err)
 	}
 }
